@@ -32,18 +32,11 @@ export function FeaturedProducts() {
   const tabs = [
     { id: "all", label: "ทั้งหมด" },
     { id: "featured", label: "รุ่นแนะนำ" },
-    { id: "oled", label: "จอ OLED / 120Hz+" },
     { id: "deals", label: "ลดราคา" },
   ];
 
   const filteredProducts = products.filter((p) => {
     if (activeTab === "featured") return p.featured || (p.sold || 0) > 0;
-    if (activeTab === "oled")
-      return (
-        p.specs?.display?.toUpperCase().includes("OLED") ||
-        p.specs?.display?.includes("120Hz") ||
-        p.specs?.display?.includes("144Hz")
-      );
     if (activeTab === "deals")
       return Boolean(p.originalPrice && p.originalPrice > p.price);
     return true;

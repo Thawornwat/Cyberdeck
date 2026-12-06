@@ -95,11 +95,18 @@ export function Header() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const navLinks = [
-    { name: "หน้าแรก", href: "/" },
-    { name: "สินค้าทั้งหมด", href: "/products" },
-    { name: "เปรียบเทียบสเปก", href: "/compare" },
-  ];
+  const navLinks = isAdmin
+    ? [
+        { name: "หน้าแรก", href: "/" },
+        { name: "สินค้าทั้งหมด", href: "/products" },
+        { name: "เปรียบเทียบสเปก", href: "/compare" },
+        { name: "Dashboard Admin", href: "/admin" },
+      ]
+    : [
+        { name: "หน้าแรก", href: "/" },
+        { name: "สินค้าทั้งหมด", href: "/products" },
+        { name: "เปรียบเทียบสเปก", href: "/compare" },
+      ];
 
   const isAdminPage = pathname?.startsWith("/admin");
 
