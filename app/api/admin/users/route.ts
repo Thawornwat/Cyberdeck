@@ -39,10 +39,13 @@ export async function POST(req: Request) {
     const { errorResponse } = await requireAdmin();
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
+    }
     const { name, email, password, role } = body;
 
-    if (!email || !password) {
+    if (!email || !password || !String(password).trim()) {
       return NextResponse.json(
         { error: "กรุณากรอกอีเมลและรหัสผ่าน" },
         { status: 400 }
@@ -84,10 +87,10 @@ export async function POST(req: Request) {
       message: "เพิ่มผู้ใช้งานสำเร็จ",
       user: newUser,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Create User Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถเพิ่มผู้ใช้งานได้" },
+      { error: "ไม่สามารถเพิ่มผู้ใช้งานได้" },
       { status: 500 }
     );
   }

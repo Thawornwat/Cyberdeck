@@ -7,12 +7,12 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category");
-    const search = searchParams.get("search");
+    const category = searchParams.get("category")?.trim().slice(0, 60);
+    const search = searchParams.get("search")?.trim().slice(0, 100);
 
     const where: any = { isActive: true };
 
-    const brand = searchParams.get("brand");
+    const brand = searchParams.get("brand")?.trim().slice(0, 60);
 
     if (category && category !== "all") {
       where.category = { slug: category };

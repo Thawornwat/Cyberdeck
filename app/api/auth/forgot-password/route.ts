@@ -4,14 +4,23 @@ import nodemailer from "nodemailer";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function buildResetEmailHtml(to: string, resetUrl: string) {
+  const safeEmail = escapeHtml(to);
   return `
     <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#131318;color:#fafafa;border-radius:12px;border:1px solid #27272a;">
       <h2 style="margin:0 0 12px;color:#f97316;">CYBERDECK — รีเซ็ตรหัสผ่าน</h2>
       <p style="font-size:14px;color:#d4d4d8;line-height:1.6;">
-        มีการร้องขอตั้งรหัสผ่านใหม่สำหรับบัญชี <strong>${to}</strong>
+        มีการร้องขอตั้งรหัสผ่านใหม่สำหรับบัญชี <strong>${safeEmail}</strong>
       </p>
       <p style="margin:24px 0;">
         <a href="${resetUrl}" style="display:inline-block;padding:12px 20px;background:#f97316;color:#09090b;font-weight:bold;text-decoration:none;border-radius:8px;">
@@ -105,7 +114,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
     const email = String(body?.email || "").toLowerCase().trim();
 
     if (!EMAIL_REGEX.test(email) || email.length > 120) {
@@ -113,6 +122,15 @@ export async function POST(req: Request) {
         { error: "รูปแบบอีเมลไม่ถูกต้อง" },
         { status: 400 }
       );
+    }
+
+    const emailRate = checkRateLimit(`forgot:email:${email}`, 3, 600_000);
+    if (!emailRate.allowed) {
+      return NextResponse.json({
+        success: true,
+        message:
+          "หากอีเมลนี้มีบัญชีในระบบ เราได้ส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้เรียบร้อยแล้ว",
+      });
     }
 
     const user = await prisma.user.findUnique({

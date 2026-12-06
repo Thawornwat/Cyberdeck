@@ -181,8 +181,12 @@ export function ProductCard({ product }: ProductCardProps) {
         className="relative aspect-[4/3] w-full bg-[#0e0e12] p-6 flex items-center justify-center overflow-hidden border-b border-zinc-800/60"
       >
         <img
-          src={product.images[0]}
+          src={product.images?.[0] || "/logo.png"}
           alt={product.name}
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/logo.png";
+          }}
           className={`max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105 ${
             !product.inStock ? "opacity-50 grayscale" : ""
           }`}

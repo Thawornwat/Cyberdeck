@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useCartStore } from "@/lib/cart-store";
 import { useWishlistStore } from "@/lib/wishlist-store";
@@ -13,7 +14,6 @@ import {
   Users,
   Tag,
   Layers,
-  Lock,
   LogOut,
   Loader2,
   ExternalLink,
@@ -48,6 +48,7 @@ type AdminTab =
   | "reviews";
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const { data: session, status } = useSession();
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
 
@@ -104,44 +105,30 @@ export default function AdminDashboardPage() {
   }, [isAdmin]);
 
   useEffect(() => {
+    if (status === "loading") return;
     if (status === "authenticated" && isAdmin) {
       loadAll();
-    } else if (status !== "loading") {
+    } else {
       setLoading(false);
+      router.replace("/admin/login");
     }
-  }, [status, isAdmin, loadAll]);
+  }, [status, isAdmin, loadAll, router]);
 
-  if (status === "loading" || (isAdmin && loading && products.length === 0 && orders.length === 0)) {
+  if (
+    status === "loading" ||
+    status === "unauthenticated" ||
+    !session?.user ||
+    !isAdmin ||
+    (loading && products.length === 0 && orders.length === 0)
+  ) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 text-orange-500 animate-spin" />
-        <p className="text-xs text-zinc-400 font-mono">กำลังโหลดระบบผู้ดูแลร้าน...</p>
-      </div>
-    );
-  }
-
-  if (status === "unauthenticated" || !session?.user || !isAdmin) {
-    return (
-      <div className="max-w-md mx-auto px-4 py-24 text-center space-y-5">
-        <div className="w-14 h-14 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 mx-auto">
-          <Lock className="w-7 h-7" />
-        </div>
-        <h1 className="text-2xl font-bold text-white">จำกัดสิทธิ์เฉพาะผู้ดูแลระบบ</h1>
-        <p className="text-xs text-zinc-400 leading-relaxed">
-          บัญชีของคุณไม่มีสิทธิ์ระดับ ADMIN กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแลร้านค้า
+        <p className="text-xs text-zinc-400 font-mono">
+          {status !== "loading" && !isAdmin
+            ? "กำลังนำท่านไปยังหน้าเข้าสู่ระบบ Admin..."
+            : "กำลังโหลดระบบผู้ดูแลร้าน..."}
         </p>
-        <div className="flex justify-center gap-3">
-          <Link href="/admin/login">
-            <Button variant="default" size="sm">
-              เข้าสู่ระบบ Admin
-            </Button>
-          </Link>
-          <Link href="/">
-            <Button variant="outline" size="sm">
-              กลับหน้าร้าน
-            </Button>
-          </Link>
-        </div>
       </div>
     );
   }

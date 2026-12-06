@@ -37,7 +37,7 @@ export function AdminBrandsTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, tagline, badge }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || "เพิ่มแบรนด์ไม่สำเร็จ");
         return;
@@ -47,6 +47,8 @@ export function AdminBrandsTab({
       setTagline("");
       setBadge("");
       await onRefresh();
+    } catch {
+      toast.error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
     } finally {
       setSaving(false);
     }
@@ -54,10 +56,16 @@ export function AdminBrandsTab({
 
   const handleDelete = async (id: string) => {
     if (!confirm("ยืนยันลบแบรนด์นี้?")) return;
-    const res = await fetch(`/api/admin/brands/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      toast.success("ลบแบรนด์แล้ว");
-      await onRefresh();
+    try {
+      const res = await fetch(`/api/admin/brands/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success("ลบแบรนด์แล้ว");
+        await onRefresh();
+      } else {
+        toast.error("ลบแบรนด์ไม่สำเร็จ");
+      }
+    } catch {
+      toast.error("เกิดข้อผิดพลาดในการเชื่อมต่อ");
     }
   };
 
@@ -156,7 +164,7 @@ export function AdminCouponsTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, type, value, minPurchase, maxUses }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || "สร้างคูปองไม่สำเร็จ");
         return;
@@ -167,25 +175,43 @@ export function AdminCouponsTab({
       setMinPurchase("0");
       setMaxUses("");
       await onRefresh();
+    } catch {
+      toast.error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
     } finally {
       setSaving(false);
     }
   };
 
   const toggleActive = async (c: CouponItem) => {
-    await fetch(`/api/admin/coupons/${c.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !c.isActive }),
-    });
-    await onRefresh();
+    try {
+      const res = await fetch(`/api/admin/coupons/${c.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !c.isActive }),
+      });
+      if (!res.ok) {
+        toast.error("อัปเดตสถานะคูปองไม่สำเร็จ");
+        return;
+      }
+      await onRefresh();
+    } catch {
+      toast.error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("ยืนยันลบคูปองนี้?")) return;
-    await fetch(`/api/admin/coupons/${id}`, { method: "DELETE" });
-    toast.success("ลบคูปองแล้ว");
-    await onRefresh();
+    try {
+      const res = await fetch(`/api/admin/coupons/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success("ลบคูปองแล้ว");
+        await onRefresh();
+      } else {
+        toast.error("ลบคูปองไม่สำเร็จ");
+      }
+    } catch {
+      toast.error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
+    }
   };
 
   return (
@@ -313,16 +339,21 @@ export function AdminUsersTab({
   const toggleRole = async (u: UserItem) => {
     const nextRole = u.role === "ADMIN" ? "USER" : "ADMIN";
     if (!confirm(`เปลี่ยนสิทธิ์ของ ${u.email} เป็น ${nextRole}?`)) return;
-    const res = await fetch(`/api/admin/users/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: nextRole }),
-    });
-    if (res.ok) {
-      toast.success("อัปเดตสิทธิ์ผู้ใช้แล้ว");
-      await onRefresh();
-    } else {
-      toast.error("ไม่สามารถอัปเดตสิทธิ์ได้");
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success("อัปเดตสิทธิ์ผู้ใช้แล้ว");
+        await onRefresh();
+      } else {
+        toast.error(data.error || "ไม่สามารถอัปเดตสิทธิ์ได้");
+      }
+    } catch {
+      toast.error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
     }
   };
 
@@ -392,12 +423,16 @@ export function AdminReviewsTab({
 }) {
   const handleDelete = async (id: string) => {
     if (!confirm("ยืนยันลบรีวิวนี้?")) return;
-    const res = await fetch(`/api/admin/reviews/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      toast.success("ลบรีวิวแล้ว");
-      await onRefresh();
-    } else {
-      toast.error("ลบรีวิวไม่สำเร็จ");
+    try {
+      const res = await fetch(`/api/admin/reviews/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success("ลบรีวิวแล้ว");
+        await onRefresh();
+      } else {
+        toast.error("ลบรีวิวไม่สำเร็จ");
+      }
+    } catch {
+      toast.error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
     }
   };
 

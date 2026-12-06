@@ -27,7 +27,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "ข้อมูลคำขอไม่ถูกต้อง" }, { status: 400 });
+    }
     const { items, customer, paymentMethod, paymentSlipUrl, couponCode, note, saveAddress } =
       body;
 
@@ -139,6 +142,8 @@ export async function POST(req: Request) {
     // Server-side coupon validation
     let discountAmount = 0;
     let appliedCouponCode: string | null = null;
+    let appliedCouponId: string | null = null;
+    let appliedCouponMaxUses: number | null = null;
 
     if (couponCode && String(couponCode).trim()) {
       const upperCode = String(couponCode).trim().toUpperCase();
@@ -174,8 +179,10 @@ export async function POST(req: Request) {
         coupon.type === "PERCENT"
           ? Math.round((subtotal * coupon.value) / 100)
           : coupon.value;
-      discountAmount = Math.min(discountAmount, subtotal);
+      discountAmount = Math.max(0, Math.min(discountAmount, subtotal));
       appliedCouponCode = coupon.code;
+      appliedCouponId = coupon.id;
+      appliedCouponMaxUses = coupon.maxUses;
     }
 
     const shippingFee = subtotal >= 2000 ? 0 : 100;
@@ -206,11 +213,25 @@ export async function POST(req: Request) {
         }
       }
 
-      if (appliedCouponCode) {
-        await tx.coupon.update({
-          where: { code: appliedCouponCode },
-          data: { usedCount: { increment: 1 } },
-        });
+      if (appliedCouponId && appliedCouponCode) {
+        if (appliedCouponMaxUses !== null) {
+          const couponClaim = await tx.coupon.updateMany({
+            where: {
+              id: appliedCouponId,
+              isActive: true,
+              usedCount: { lt: appliedCouponMaxUses },
+            },
+            data: { usedCount: { increment: 1 } },
+          });
+          if (couponClaim.count === 0) {
+            throw new Error("COUPON_EXHAUSTED");
+          }
+        } else {
+          await tx.coupon.update({
+            where: { id: appliedCouponId },
+            data: { usedCount: { increment: 1 } },
+          });
+        }
       }
 
       if (saveAddress) {
@@ -238,7 +259,7 @@ export async function POST(req: Request) {
           paymentSlipUrl: paymentSlipUrl || null,
           couponCode: appliedCouponCode,
           shippingAddress: fullShippingAddress,
-          note: note?.trim() || null,
+          note: note ? String(note).trim().slice(0, 500) || null : null,
           items: {
             create: verifiedItems,
           },
@@ -263,6 +284,12 @@ export async function POST(req: Request) {
       totalAmount: order.totalAmount,
     });
   } catch (error: any) {
+    if (error?.message === "COUPON_EXHAUSTED") {
+      return NextResponse.json(
+        { error: "โค้ดส่วนลดนี้ถูกใช้ครบจำนวนสิทธิ์แล้ว" },
+        { status: 400 }
+      );
+    }
     if (String(error?.message || "").startsWith("INSUFFICIENT_STOCK:")) {
       const name = error.message.split(":")[1];
       return NextResponse.json(

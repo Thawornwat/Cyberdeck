@@ -1,3 +1,27 @@
+export function isSafeImageUrl(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 1000) return false;
+  if (trimmed.startsWith("/")) {
+    return !trimmed.startsWith("//");
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function buildSafeSlug(raw: string, fallbackPrefix: string): string {
+  const clean = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  return clean || `${fallbackPrefix}-${Date.now().toString(36)}`;
+}
+
 export function parseSaleEndsAt(raw: unknown): Date | null {
   if (!raw || typeof raw !== "string") return null;
   const trimmed = raw.trim();

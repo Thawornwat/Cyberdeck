@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
-import { parseSaleEndsAt } from "@/lib/product-helpers";
+import { isSafeImageUrl, parseSaleEndsAt } from "@/lib/product-helpers";
 
 export async function PATCH(
   req: Request,
@@ -14,21 +14,55 @@ export async function PATCH(
 
     const resolvedParams = await params;
     const productId = resolvedParams.id;
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
+    }
+
+    const existingProduct = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, price: true },
+    });
+    if (!existingProduct) {
+      return NextResponse.json({ error: "ไม่พบสินค้าที่ต้องการแก้ไข" }, { status: 404 });
+    }
+
+    const nextPrice =
+      body.price !== undefined ? Number(body.price) : Number(existingProduct.price);
+    if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+      return NextResponse.json({ error: "ราคาสินค้าต้องมากกว่า 0" }, { status: 400 });
+    }
+
+    const nextSalePrice =
+      body.salePrice !== undefined
+        ? body.salePrice !== null && body.salePrice !== ""
+          ? Number(body.salePrice)
+          : null
+        : undefined;
+    if (
+      nextSalePrice !== undefined &&
+      nextSalePrice !== null &&
+      (!Number.isFinite(nextSalePrice) || nextSalePrice <= 0 || nextSalePrice >= nextPrice)
+    ) {
+      return NextResponse.json(
+        { error: "ราคาลดพิเศษต้องมากกว่า 0 และน้อยกว่าราคาปกติ" },
+        { status: 400 }
+      );
+    }
 
     const updateData: Record<string, any> = {};
-    if (body.name !== undefined) updateData.name = body.name.trim();
-    if (body.brand !== undefined) updateData.brand = body.brand.trim();
-    if (body.model !== undefined) updateData.model = body.model.trim();
-    if (body.description !== undefined) updateData.description = body.description.trim();
-    if (body.price !== undefined) updateData.price = Number(body.price);
-    if (body.salePrice !== undefined)
-      updateData.salePrice = body.salePrice ? Number(body.salePrice) : null;
+    if (body.name !== undefined) updateData.name = String(body.name).trim();
+    if (body.brand !== undefined) updateData.brand = String(body.brand).trim();
+    if (body.model !== undefined) updateData.model = String(body.model).trim();
+    if (body.description !== undefined) updateData.description = String(body.description).trim();
+    if (body.price !== undefined) updateData.price = nextPrice;
+    if (nextSalePrice !== undefined) updateData.salePrice = nextSalePrice;
     if (body.saleEndsAt !== undefined)
       updateData.saleEndsAt = body.salePrice === "" || body.salePrice === null
         ? null
         : parseSaleEndsAt(body.saleEndsAt);
-    if (body.stock !== undefined) updateData.stock = Number(body.stock);
+    if (body.stock !== undefined)
+      updateData.stock = Math.max(0, Math.floor(Number(body.stock) || 0));
     if (body.featured !== undefined) updateData.featured = Boolean(body.featured);
     if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
     if (body.cpu !== undefined) updateData.cpu = body.cpu || null;
@@ -55,8 +89,8 @@ export async function PATCH(
 
     if (Array.isArray(body.images)) {
       const cleanUrls = body.images
-        .map((u: string) => String(u).trim())
-        .filter(Boolean);
+        .map((u: unknown) => String(u || "").trim())
+        .filter(isSafeImageUrl);
       await prisma.productImage.deleteMany({ where: { productId } });
       if (cleanUrls.length > 0) {
         await prisma.productImage.createMany({
@@ -69,7 +103,7 @@ export async function PATCH(
           })),
         });
       }
-    } else if (body.imageUrl) {
+    } else if (body.imageUrl && isSafeImageUrl(body.imageUrl)) {
       const existingImg = await prisma.productImage.findFirst({
         where: { productId },
         orderBy: { order: "asc" },
@@ -109,10 +143,10 @@ export async function PATCH(
       message: "แก้ไขข้อมูลสินค้าสำเร็จ",
       product: updatedProduct,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Update Product Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถอัปเดตข้อมูลสินค้าได้" },
+      { error: "ไม่สามารถอัปเดตข้อมูลสินค้าได้" },
       { status: 500 }
     );
   }
@@ -129,15 +163,22 @@ export async function DELETE(
     const resolvedParams = await params;
     const productId = resolvedParams.id;
 
-    await prisma.cartItem.deleteMany({ where: { productId } });
-    await prisma.orderItem.deleteMany({ where: { productId } });
-    await prisma.productImage.deleteMany({ where: { productId } });
-    await prisma.productTag.deleteMany({ where: { productId } });
-    await prisma.review.deleteMany({ where: { productId } });
-
-    await prisma.product.delete({
+    const existing = await prisma.product.findUnique({
       where: { id: productId },
+      select: { id: true },
     });
+    if (!existing) {
+      return NextResponse.json({ error: "ไม่พบสินค้าที่ต้องการลบ" }, { status: 404 });
+    }
+
+    await prisma.$transaction([
+      prisma.cartItem.deleteMany({ where: { productId } }),
+      prisma.orderItem.deleteMany({ where: { productId } }),
+      prisma.productImage.deleteMany({ where: { productId } }),
+      prisma.productTag.deleteMany({ where: { productId } }),
+      prisma.review.deleteMany({ where: { productId } }),
+      prisma.product.delete({ where: { id: productId } }),
+    ]);
 
     revalidatePath("/");
     revalidatePath("/products");
@@ -146,10 +187,10 @@ export async function DELETE(
       success: true,
       message: "ลบสินค้าสำเร็จ",
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete Product Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถลบสินค้าได้" },
+      { error: "ไม่สามารถลบสินค้าได้" },
       { status: 500 }
     );
   }

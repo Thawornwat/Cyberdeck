@@ -85,7 +85,10 @@ export async function PATCH(
 
     const resolvedParams = await params;
     const orderId = resolvedParams.id;
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
+    }
 
     const existingOrder = await prisma.order.findFirst({
       where: { OR: [{ id: orderId }, { orderNumber: orderId }] },
@@ -107,7 +110,8 @@ export async function PATCH(
       if (
         !body.paymentSlipUrl ||
         !isValidSlipUrl(body.paymentSlipUrl) ||
-        existingOrder.paymentStatus === "PAID"
+        existingOrder.paymentStatus === "PAID" ||
+        existingOrder.orderStatus === "CANCELLED"
       ) {
         return NextResponse.json(
           { error: "ไม่สามารถอัปเดตสลิปในคำสั่งซื้อนี้ได้" },
@@ -163,11 +167,14 @@ export async function PATCH(
     const data: Record<string, any> = {};
     if (orderStatus !== undefined) data.orderStatus = orderStatus;
     if (paymentStatus !== undefined) data.paymentStatus = paymentStatus;
-    if (shippingAddress !== undefined) data.shippingAddress = String(shippingAddress).trim();
-    if (note !== undefined) data.note = note ? String(note).trim() : null;
+    if (shippingAddress !== undefined)
+      data.shippingAddress = String(shippingAddress).trim().slice(0, 500);
+    if (note !== undefined)
+      data.note = note ? String(note).trim().slice(0, 500) : null;
     if (trackingNumber !== undefined)
-      data.trackingNumber = trackingNumber?.trim() || null;
-    if (courier !== undefined) data.courier = courier?.trim() || null;
+      data.trackingNumber = trackingNumber ? String(trackingNumber).trim().slice(0, 100) || null : null;
+    if (courier !== undefined)
+      data.courier = courier ? String(courier).trim().slice(0, 100) || null : null;
 
     const updatedOrder = await prisma.$transaction(async (tx) => {
       const order = await tx.order.update({
@@ -185,9 +192,40 @@ export async function PATCH(
             where: { id: item.productId },
             data: {
               stock: { increment: item.quantity },
+            },
+          });
+          await tx.product.updateMany({
+            where: {
+              id: item.productId,
+              sold: { gte: item.quantity },
+            },
+            data: {
               sold: { decrement: item.quantity },
             },
           });
+        }
+      }
+
+      // Re-reserve stock if admin transitions a CANCELLED order back to active
+      if (
+        existingOrder.orderStatus === "CANCELLED" &&
+        orderStatus !== undefined &&
+        orderStatus !== "CANCELLED"
+      ) {
+        for (const item of existingOrder.items) {
+          const dec = await tx.product.updateMany({
+            where: {
+              id: item.productId,
+              stock: { gte: item.quantity },
+            },
+            data: {
+              stock: { decrement: item.quantity },
+              sold: { increment: item.quantity },
+            },
+          });
+          if (dec.count === 0) {
+            throw new Error(`INSUFFICIENT_STOCK:${item.name}`);
+          }
         }
       }
 
@@ -199,7 +237,14 @@ export async function PATCH(
       message: "อัปเดตข้อมูลคำสั่งซื้อสำเร็จ",
       order: updatedOrder,
     });
-  } catch (error) {
+  } catch (error: any) {
+    if (String(error?.message || "").startsWith("INSUFFICIENT_STOCK:")) {
+      const name = error.message.split(":")[1];
+      return NextResponse.json(
+        { error: `สต็อกสินค้า "${name}" ไม่เพียงพอสำหรับเปิดออเดอร์นี้ใหม่` },
+        { status: 400 }
+      );
+    }
     console.error("Update Order Status Error:", error);
     return NextResponse.json(
       { error: "ไม่สามารถอัปเดตข้อมูลคำสั่งซื้อได้" },
@@ -219,13 +264,22 @@ export async function DELETE(
     const resolvedParams = await params;
     const orderId = resolvedParams.id;
 
-    await prisma.orderItem.deleteMany({
-      where: { orderId },
-    });
-
-    await prisma.order.delete({
+    const existing = await prisma.order.findUnique({
       where: { id: orderId },
+      select: { id: true },
     });
+    if (!existing) {
+      return NextResponse.json({ error: "ไม่พบคำสั่งซื้อ" }, { status: 404 });
+    }
+
+    await prisma.$transaction([
+      prisma.orderItem.deleteMany({
+        where: { orderId },
+      }),
+      prisma.order.delete({
+        where: { id: orderId },
+      }),
+    ]);
 
     return NextResponse.json({
       success: true,

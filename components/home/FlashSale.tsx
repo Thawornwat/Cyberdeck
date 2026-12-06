@@ -200,8 +200,12 @@ export function FlashSale() {
                     <Link href={`/products/${p.slug}`} className="block">
                       <div className="aspect-[4/3] rounded-lg bg-[#131318] p-4 flex items-center justify-center mb-3">
                         <img
-                          src={p.images[0]}
+                          src={p.images?.[0] || "/logo.png"}
                           alt={p.name}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "/logo.png";
+                          }}
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>

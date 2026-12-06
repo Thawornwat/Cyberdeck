@@ -16,7 +16,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
+    }
     const { name, email, password } = body;
 
     if (!email || !password) {
@@ -34,7 +37,11 @@ export async function POST(req: Request) {
       );
     }
 
-    if (String(password).length < 6 || String(password).length > 100) {
+    if (
+      String(password).length < 6 ||
+      String(password).length > 100 ||
+      !String(password).trim()
+    ) {
       return NextResponse.json(
         { error: "รหัสผ่านต้องมีความยาวระหว่าง 6–100 ตัวอักษร" },
         { status: 400 }

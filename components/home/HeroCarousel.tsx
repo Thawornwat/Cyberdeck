@@ -183,8 +183,12 @@ export function HeroCarousel() {
               <div className="lg:col-span-5 flex items-center justify-center relative">
                 <div className="w-full aspect-[4/3] rounded-xl bg-[#0b0b0e] border border-zinc-800/80 p-6 flex items-center justify-center overflow-hidden">
                   <img
-                    src={activeProduct.images[0]}
+                    src={activeProduct.images?.[0] || "/logo.png"}
                     alt={activeProduct.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/logo.png";
+                    }}
                     className="max-h-full max-w-full object-contain transition-transform duration-500"
                   />
                 </div>

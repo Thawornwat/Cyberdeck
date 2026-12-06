@@ -21,10 +21,10 @@ export async function DELETE(
       success: true,
       message: "ลบรีวิวสำเร็จ",
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete Review Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถลบรีวิวได้" },
+      { error: "ไม่สามารถลบรีวิวได้" },
       { status: 500 }
     );
   }

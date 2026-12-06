@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, useSession, getSession } from "next-auth/react";
 import Link from "next/link";
 import { ShieldCheck, Lock, Mail, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,18 @@ import { toast } from "sonner";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    if (status === "authenticated" && isAdmin) {
+      router.replace("/admin");
+    }
+  }, [status, isAdmin, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +44,13 @@ export default function AdminLoginPage() {
         setErrorMsg("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
         toast.error("เข้าสู่ระบบแอดมินไม่สำเร็จ");
       } else {
+        const nextSession = await getSession();
+        const nextRole = (nextSession?.user as { role?: string } | undefined)?.role;
+        if (nextRole !== "ADMIN") {
+          setErrorMsg("บัญชีนี้ไม่มีสิทธิ์ระดับ ADMIN กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแลระบบ");
+          toast.error("บัญชีนี้ไม่มีสิทธิ์ระดับ ADMIN");
+          return;
+        }
         toast.success("เข้าสู่ระบบผู้ดูแลร้านสำเร็จ");
         window.location.assign("/admin");
       }
@@ -60,6 +75,12 @@ export default function AdminLoginPage() {
             เข้าสู่ระบบสำหรับผู้ดูแลร้านค้า (Email/Password หรือบัญชี Google ที่มีสิทธิ์ ADMIN)
           </p>
         </div>
+
+        {status === "authenticated" && session?.user && !isAdmin && !errorMsg && (
+          <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 text-center leading-relaxed">
+            ขณะนี้เข้าสู่ระบบด้วยบัญชีสมาชิกทั่วไป ({session.user.email}) กรุณากรอกบัญชีที่มีสิทธิ์ ADMIN ด้านล่างเพื่อสลับเข้าจัดการระบบ
+          </div>
+        )}
 
         {errorMsg && (
           <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-400 text-center">

@@ -49,10 +49,10 @@ export async function PATCH(
       message: "อัปเดตข้อมูลผู้ใช้งานสำเร็จ",
       user: updated,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Update User Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถอัปเดตข้อมูลผู้ใช้ได้" },
+      { error: "ไม่สามารถอัปเดตข้อมูลผู้ใช้ได้" },
       { status: 500 }
     );
   }
@@ -89,10 +89,10 @@ export async function DELETE(
       success: true,
       message: "ลบผู้ใช้งานสำเร็จ",
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete User Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถลบผู้ใช้งานได้" },
+      { error: "ไม่สามารถลบผู้ใช้งานได้" },
       { status: 500 }
     );
   }

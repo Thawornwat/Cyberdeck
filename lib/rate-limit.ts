@@ -5,12 +5,34 @@ type Bucket = {
 
 const buckets = new Map<string, Bucket>();
 
+const MAX_BUCKETS = 5000;
+
 export function getClientIp(req: Request): string {
+  const vercelIp = req.headers.get("x-vercel-forwarded-for");
+  if (vercelIp) {
+    return vercelIp.split(",")[0].trim();
+  }
+  const realIp = req.headers.get("x-real-ip");
+  if (realIp) {
+    return realIp.trim();
+  }
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
     return forwarded.split(",")[0].trim();
   }
-  return req.headers.get("x-real-ip") || "unknown";
+  return "unknown";
+}
+
+function pruneExpiredBuckets(now: number) {
+  for (const [k, v] of buckets.entries()) {
+    if (v.resetAt <= now) {
+      buckets.delete(k);
+    }
+  }
+  if (buckets.size >= MAX_BUCKETS) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey) buckets.delete(oldestKey);
+  }
 }
 
 /**
@@ -26,6 +48,9 @@ export function checkRateLimit(
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {
+    if (buckets.size >= MAX_BUCKETS) {
+      pruneExpiredBuckets(now);
+    }
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, retryAfterSec: 0 };
   }

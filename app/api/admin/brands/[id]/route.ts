@@ -40,10 +40,10 @@ export async function PATCH(
       message: "แก้ไขข้อมูลแบรนด์สำเร็จ",
       brand: updated,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Update Brand Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถอัปเดตแบรนด์ได้" },
+      { error: "ไม่สามารถอัปเดตแบรนด์ได้" },
       { status: 500 }
     );
   }
@@ -71,10 +71,10 @@ export async function DELETE(
       success: true,
       message: "ลบแบรนด์สำเร็จ",
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete Brand Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถลบแบรนด์ได้" },
+      { error: "ไม่สามารถลบแบรนด์ได้" },
       { status: 500 }
     );
   }

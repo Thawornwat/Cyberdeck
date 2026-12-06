@@ -35,10 +35,10 @@ export async function PATCH(
       message: "อัปเดตโค้ดส่วนลดสำเร็จ",
       coupon: updated,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Update Coupon Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถอัปเดตโค้ดส่วนลดได้" },
+      { error: "ไม่สามารถอัปเดตโค้ดส่วนลดได้" },
       { status: 500 }
     );
   }
@@ -63,10 +63,10 @@ export async function DELETE(
       success: true,
       message: "ลบโค้ดส่วนลดสำเร็จ",
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete Coupon Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถลบโค้ดส่วนลดได้" },
+      { error: "ไม่สามารถลบโค้ดส่วนลดได้" },
       { status: 500 }
     );
   }

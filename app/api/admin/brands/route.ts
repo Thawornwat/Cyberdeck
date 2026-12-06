@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { buildSafeSlug } from "@/lib/product-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -28,23 +29,23 @@ export async function POST(req: Request) {
     const { errorResponse } = await requireAdmin();
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
+    }
     const { name, slug, tagline, badge, icon, color, order, isActive } = body;
 
-    if (!name || !name.trim()) {
+    if (!name || !String(name).trim()) {
       return NextResponse.json(
         { error: "กรุณาระบุชื่อแบรนด์" },
         { status: 400 }
       );
     }
 
-    const generatedSlug =
-      slug?.trim() ||
-      name
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
+    const generatedSlug = buildSafeSlug(
+      slug?.trim() || String(name),
+      "brand"
+    );
 
     const existing = await prisma.brand.findFirst({
       where: {
@@ -86,10 +87,10 @@ export async function POST(req: Request) {
       message: "เพิ่มแบรนด์ใหม่สำเร็จ",
       brand: newBrand,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Create Brand Error:", error);
     return NextResponse.json(
-      { error: error?.message || "ไม่สามารถเพิ่มแบรนด์ได้" },
+      { error: "ไม่สามารถเพิ่มแบรนด์ได้" },
       { status: 500 }
     );
   }

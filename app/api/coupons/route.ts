@@ -18,8 +18,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const { code, amount } = await request.json();
-    const upperCode = (code || "").trim().toUpperCase();
+    const payload = await request.json().catch(() => null);
+    if (!payload || typeof payload !== "object") {
+      return NextResponse.json(
+        { success: false, message: "ข้อมูลไม่ถูกต้อง" },
+        { status: 400 }
+      );
+    }
+    const { code, amount } = payload;
+    const upperCode = String(code || "").trim().toUpperCase();
 
     if (!upperCode) {
       return NextResponse.json(
@@ -55,7 +62,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const orderAmount = Number(amount) || 0;
+    const orderAmount = Number(amount);
+    if (!Number.isFinite(orderAmount) || orderAmount <= 0) {
+      return NextResponse.json(
+        { success: false, message: "ยอดสั่งซื้อไม่ถูกต้อง" },
+        { status: 400 }
+      );
+    }
 
     // Check minPurchase
     if (coupon.minPurchase > 0 && orderAmount < coupon.minPurchase) {
@@ -70,13 +83,13 @@ export async function POST(request: Request) {
 
     let discount = 0;
     if (coupon.type === "PERCENT") {
-      discount = Math.round((orderAmount * coupon.value) / 100);
+      discount = Math.round((orderAmount * Math.max(0, coupon.value)) / 100);
     } else {
-      discount = coupon.value;
+      discount = Math.max(0, coupon.value);
     }
 
-    // Discount cannot exceed order amount
-    discount = Math.min(discount, orderAmount);
+    // Discount cannot exceed order amount or be negative
+    discount = Math.max(0, Math.min(discount, orderAmount));
 
     const message =
       coupon.type === "PERCENT"

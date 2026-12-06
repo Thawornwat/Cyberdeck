@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 function isAdminEmail(email: string): boolean {
   const raw = process.env.ADMIN_EMAILS || "";
@@ -44,6 +45,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         const email = String(credentials.email).toLowerCase().trim();
         const password = String(credentials.password);
+
+        const loginRate = checkRateLimit(`login:${email}`, 10, 60_000);
+        if (!loginRate.allowed) {
+          return null;
+        }
 
         const user = await prisma.user.findUnique({
           where: { email },
