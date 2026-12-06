@@ -3,13 +3,15 @@
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, getSession, useSession } from "next-auth/react";
 import { Lock, Mail, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 function LoginForm() {
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const currentRole = (session?.user as { role?: string } | undefined)?.role;
   const searchParams = useSearchParams();
   const rawCallback = searchParams.get("callbackUrl") || "/";
   const callbackUrl =
@@ -49,8 +51,15 @@ function LoginForm() {
       if (result?.error) {
         toast.error("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
       } else {
+        const nextSession = await getSession();
+        const nextRole = (nextSession?.user as { role?: string } | undefined)?.role;
         toast.success("เข้าสู่ระบบสำเร็จ");
-        window.location.assign(callbackUrl);
+        if (callbackUrl.startsWith("/admin") && nextRole !== "ADMIN") {
+          toast.info("บัญชีนี้ไม่ใช่ผู้ดูแลระบบ กำลังพากลับหน้าแรก");
+          window.location.assign("/");
+          return;
+        }
+        window.location.assign(nextRole === "ADMIN" && callbackUrl === "/" ? "/admin" : callbackUrl);
       }
     } catch {
       toast.error("เกิดข้อผิดพลาดในการเชื่อมต่อ");
@@ -85,6 +94,15 @@ function LoginForm() {
           เข้าสู่ระบบด้วยอีเมลหรือบัญชี Google
         </p>
       </div>
+
+      {status === "authenticated" &&
+        session?.user &&
+        callbackUrl.startsWith("/admin") &&
+        currentRole !== "ADMIN" && (
+          <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 text-center leading-relaxed">
+            ขณะนี้เข้าสู่ระบบด้วยบัญชีสมาชิกทั่วไป ({session.user.email}) — กรุณาเข้าสู่ระบบด้วยบัญชี ADMIN ด้านล่างเพื่อเข้าหน้าจัดการร้าน
+          </div>
+        )}
 
       {/* Email & Password Form (USER & ADMIN) */}
       <form onSubmit={handleLogin} className="space-y-4 text-xs">

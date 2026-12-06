@@ -110,7 +110,7 @@ export default function AdminDashboardPage() {
       loadAll();
     } else {
       setLoading(false);
-      router.replace("/admin/login");
+      router.replace("/login?callbackUrl=%2Fadmin");
     }
   }, [status, isAdmin, loadAll, router]);
 
