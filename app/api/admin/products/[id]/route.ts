@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { parseSaleEndsAt } from "@/lib/product-helpers";
 
 export async function PATCH(
   req: Request,
@@ -23,6 +24,10 @@ export async function PATCH(
     if (body.price !== undefined) updateData.price = Number(body.price);
     if (body.salePrice !== undefined)
       updateData.salePrice = body.salePrice ? Number(body.salePrice) : null;
+    if (body.saleEndsAt !== undefined)
+      updateData.saleEndsAt = body.salePrice === "" || body.salePrice === null
+        ? null
+        : parseSaleEndsAt(body.saleEndsAt);
     if (body.stock !== undefined) updateData.stock = Number(body.stock);
     if (body.featured !== undefined) updateData.featured = Boolean(body.featured);
     if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);

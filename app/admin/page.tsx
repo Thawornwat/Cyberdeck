@@ -152,7 +152,7 @@ export default function AdminDashboardPage() {
     icon: React.ComponentType<{ className?: string }>;
     count?: number;
   }> = [
-    { id: "overview", label: "ภาพรวม & สถิติ", icon: TrendingUp },
+    { id: "overview", label: "Dashboard", icon: TrendingUp },
     {
       id: "orders",
       label: "คำสั่งซื้อ & สลิป",
@@ -167,48 +167,48 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-8 lg:px-10 py-8 sm:py-10 space-y-8">
       {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400">
-            <ShieldCheck className="w-6 h-6" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-6">
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 flex-shrink-0">
+            <ShieldCheck className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white font-display">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white font-display tracking-tight">
               CYBER<span className="text-orange-500">DECK</span> Admin Console
             </h1>
-            <p className="text-xs text-zinc-400 font-mono">
+            <p className="text-sm text-zinc-400 font-mono mt-0.5">
               ผู้ดูแลระบบ: {session.user.email}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Link href="/">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-              <ExternalLink className="w-3.5 h-3.5" />
+            <Button variant="outline" size="default" className="gap-2 text-sm px-4">
+              <ExternalLink className="w-4 h-4" />
               <span>ดูหน้าร้าน</span>
             </Button>
           </Link>
           <Button
             variant="ghost"
-            size="sm"
+            size="default"
             onClick={() => {
               useCartStore.getState().resetLocalCart();
               useWishlistStore.getState().resetWishlist();
               signOut({ callbackUrl: "/" });
             }}
-            className="text-red-400 hover:text-red-300 gap-1.5 text-xs"
+            className="text-red-400 hover:text-red-300 hover:bg-red-950/30 gap-2 text-sm px-4"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-4 h-4" />
             <span>ออกจากระบบ</span>
           </Button>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div className="flex items-center gap-2.5 overflow-x-auto pb-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -216,17 +216,17 @@ export default function AdminDashboardPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-5 py-3 rounded-xl text-sm font-bold flex items-center gap-2.5 whitespace-nowrap transition-colors cursor-pointer ${
                 active
-                  ? "bg-orange-500 text-zinc-950"
-                  : "bg-[#131318] text-zinc-300 border border-zinc-800 hover:border-zinc-700"
+                  ? "bg-orange-500 text-zinc-950 shadow-lg shadow-orange-500/15"
+                  : "bg-[#131318] text-zinc-300 border border-zinc-800 hover:border-zinc-700 hover:text-white"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {tab.count !== undefined && tab.count > 0 && (
                 <span
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
+                  className={`px-2 py-0.5 rounded-md text-xs font-mono ${
                     active
                       ? "bg-zinc-950/20 text-zinc-950"
                       : "bg-zinc-900 text-orange-400 border border-zinc-800"
@@ -248,6 +248,7 @@ export default function AdminDashboardPage() {
           users={users}
           onGoToOrders={() => setActiveTab("orders")}
           onGoToProducts={() => setActiveTab("products")}
+          onGoToUsers={() => setActiveTab("users")}
         />
       )}
       {activeTab === "orders" && <AdminOrdersTab orders={orders} onRefresh={loadAll} />}

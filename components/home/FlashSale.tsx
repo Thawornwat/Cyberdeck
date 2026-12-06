@@ -6,25 +6,20 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Flame, Clock, ShoppingCart, ArrowRight } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import { getRemainingTimeParts } from "@/lib/product-helpers";
 import { useCartStore } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { ProductData } from "@/lib/products-data";
 
-function getSecondsUntilMidnight() {
-  const now = new Date();
-  const midnight = new Date(now);
-  midnight.setHours(23, 59, 59, 999);
-  return Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
-}
-
 export function FlashSale() {
   const router = useRouter();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const [deals, setDeals] = useState<ProductData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const addItem = useCartStore((state) => state.addItem);
 
   useEffect(() => {
@@ -48,22 +43,42 @@ export function FlashSale() {
   }, []);
 
   useEffect(() => {
-    setSecondsLeft(getSecondsUntilMidnight());
+    setNowMs(Date.now());
     const timer = setInterval(() => {
-      setSecondsLeft(getSecondsUntilMidnight());
+      setNowMs(Date.now());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  if (!loading && deals.length === 0) {
+  const activeDeals = deals.filter((p) => {
+    if (!p.saleEndsAt || nowMs === null) return true;
+    const endMs = new Date(p.saleEndsAt).getTime();
+    return Number.isNaN(endMs) || endMs > nowMs;
+  });
+
+  if (!loading && activeDeals.length === 0) {
     return null;
   }
 
-  const hours = secondsLeft === null ? "--" : String(Math.floor(secondsLeft / 3600)).padStart(2, "0");
-  const minutes = secondsLeft === null ? "--" : String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, "0");
-  const seconds = secondsLeft === null ? "--" : String(secondsLeft % 60).padStart(2, "0");
+  const nearestSaleEndsAt = activeDeals
+    .map((p) => p.saleEndsAt)
+    .filter((d): d is string => Boolean(d))
+    .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+
+  const headerCountdown =
+    nearestSaleEndsAt && nowMs !== null
+      ? getRemainingTimeParts(nearestSaleEndsAt, nowMs)
+      : null;
+
+  const hours = headerCountdown ? headerCountdown.hh : "--";
+  const minutes = headerCountdown ? headerCountdown.mm : "--";
+  const seconds = headerCountdown ? headerCountdown.ss : "--";
 
   const handleAdd = async (p: ProductData) => {
+    if (isAdmin) {
+      toast.info("บัญชี Admin สามารถดูสินค้าได้อย่างเดียว ไม่สามารถสั่งซื้อได้");
+      return;
+    }
     if (status !== "authenticated") {
       toast.error("กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนเพิ่มสินค้าลงตะกร้า");
       router.push("/login?callbackUrl=/");
@@ -115,23 +130,32 @@ export function FlashSale() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-              <Clock className="w-4 h-4 text-orange-400" />
-              <span>เหลือเวลาวันนี้</span>
-            </div>
-            <div className="flex items-center gap-1 font-mono text-xs font-bold">
-              <span className="px-2 py-1 rounded bg-[#0b0b0e] border border-zinc-800 text-orange-400">
-                {hours}
-              </span>
-              <span className="text-zinc-500">:</span>
-              <span className="px-2 py-1 rounded bg-[#0b0b0e] border border-zinc-800 text-orange-400">
-                {minutes}
-              </span>
-              <span className="text-zinc-500">:</span>
-              <span className="px-2 py-1 rounded bg-[#0b0b0e] border border-zinc-800 text-orange-400">
-                {seconds}
-              </span>
-            </div>
+            {nearestSaleEndsAt ? (
+              <>
+                <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                  <Clock className="w-4 h-4 text-orange-400" />
+                  <span>เวลาโปรโมชั่นคงเหลือ</span>
+                </div>
+                <div className="flex items-center gap-1 font-mono text-xs font-bold">
+                  <span className="px-2 py-1 rounded bg-[#0b0b0e] border border-zinc-800 text-orange-400">
+                    {hours}
+                  </span>
+                  <span className="text-zinc-500">:</span>
+                  <span className="px-2 py-1 rounded bg-[#0b0b0e] border border-zinc-800 text-orange-400">
+                    {minutes}
+                  </span>
+                  <span className="text-zinc-500">:</span>
+                  <span className="px-2 py-1 rounded bg-[#0b0b0e] border border-zinc-800 text-orange-400">
+                    {seconds}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-1.5 text-xs text-orange-300 bg-orange-500/10 border border-orange-500/30 px-3 py-1.5 rounded-lg">
+                <Clock className="w-3.5 h-3.5" />
+                <span>โปรโมชั่นราคาพิเศษต่อเนื่อง</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -143,17 +167,21 @@ export function FlashSale() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {deals.map((p) => {
+            {activeDeals.map((p) => {
               const discountPct = p.originalPrice
                 ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
                 : 0;
+              const itemRemaining =
+                p.saleEndsAt && nowMs !== null
+                  ? getRemainingTimeParts(p.saleEndsAt, nowMs)
+                  : null;
               return (
                 <div
                   key={p.id}
                   className="rounded-xl bg-[#0b0b0e] border border-zinc-800 hover:border-orange-500/50 transition-colors p-4 flex flex-col justify-between gap-3"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between gap-2 mb-2">
                       <Badge variant="orange" className="font-mono text-[11px]">
                         -{discountPct}%
                       </Badge>
@@ -161,6 +189,13 @@ export function FlashSale() {
                         {p.inStock ? `เหลือ ${p.stockCount} ชิ้น` : "สินค้าหมด"}
                       </span>
                     </div>
+
+                    {itemRemaining && !itemRemaining.expired && (
+                      <div className="mb-2 inline-flex items-center gap-1 text-[11px] font-mono text-orange-300 bg-orange-500/10 border border-orange-500/25 px-2 py-0.5 rounded">
+                        <Clock className="w-3 h-3" />
+                        <span>เหลือ {itemRemaining.label}</span>
+                      </div>
+                    )}
 
                     <Link href={`/products/${p.slug}`} className="block">
                       <div className="aspect-[4/3] rounded-lg bg-[#131318] p-4 flex items-center justify-center mb-3">
@@ -187,16 +222,24 @@ export function FlashSale() {
                         </div>
                       )}
                     </div>
-                    <Button
-                      size="sm"
-                      variant={p.inStock ? "default" : "secondary"}
-                      disabled={!p.inStock}
-                      onClick={() => handleAdd(p)}
-                      className="text-xs px-3"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>{p.inStock ? "ซื้อ" : "หมด"}</span>
-                    </Button>
+                    {isAdmin ? (
+                      <Link href={`/products/${p.slug}`}>
+                        <Button size="sm" variant="outline" className="text-xs px-3">
+                          ดูสเปก
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={p.inStock ? "default" : "secondary"}
+                        disabled={!p.inStock}
+                        onClick={() => handleAdd(p)}
+                        className="text-xs px-3"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        <span>{p.inStock ? "ซื้อ" : "หมด"}</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
               );

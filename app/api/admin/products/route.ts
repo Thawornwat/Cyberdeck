@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { parseSaleEndsAt } from "@/lib/product-helpers";
 
 export async function GET() {
   try {
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
       description,
       price,
       salePrice,
+      saleEndsAt,
       stock,
       imageUrl,
       images,
@@ -107,6 +109,7 @@ export async function POST(req: Request) {
         description: description?.trim() || `${name} เครื่องเล่นเกมพกพาคุณภาพสูง`,
         price: Number(price),
         salePrice: salePrice ? Number(salePrice) : null,
+        saleEndsAt: salePrice ? parseSaleEndsAt(saleEndsAt) : null,
         stock: Number(stock ?? 10),
         categoryId: category.id,
         featured: Boolean(featured),

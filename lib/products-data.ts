@@ -12,6 +12,7 @@ export interface ProductData {
   originalPrice?: number;
   rawPrice?: number;
   rawSalePrice?: number | null;
+  saleEndsAt?: string | null;
   rating: number;
   reviewsCount: number;
   inStock: boolean;

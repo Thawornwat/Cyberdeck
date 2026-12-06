@@ -22,12 +22,19 @@ import {
   PROMPTPAY_NUMBER,
 } from "@/lib/promptpay";
 import { Button } from "@/components/ui/button";
+import { AdminViewOnlyNotice } from "@/components/admin/AdminViewOnlyNotice";
+import {
+  THAI_PROVINCES,
+  THAI_PROVINCE_POSTAL_PREFIX,
+  validateShippingInfo,
+} from "@/lib/shipping-validator";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const {
     items,
     isLoading: cartLoading,
@@ -66,6 +73,17 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("");
   const [note, setNote] = useState("");
   const [saveAddress, setSaveAddress] = useState(true);
+  const [showFieldErrors, setShowFieldErrors] = useState(false);
+
+  const shippingValidation = validateShippingInfo({
+    name,
+    phone,
+    address,
+    province,
+    postalCode,
+  });
+  const fieldErrors = showFieldErrors ? shippingValidation.errors : {};
+  const expectedPostalPrefixes = THAI_PROVINCE_POSTAL_PREFIX[province] || [];
 
   const subtotal = getSubtotal();
   const shippingFee = subtotal >= 2000 || subtotal === 0 ? 0 : 100;
@@ -160,12 +178,16 @@ export default function CheckoutPage() {
     }
   };
 
-  if (!mounted || status === "loading" || (status === "authenticated" && cartLoading)) {
+  if (!mounted || status === "loading" || (status === "authenticated" && !isAdmin && cartLoading)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-orange-500 animate-spin" />
       </div>
     );
+  }
+
+  if (isAdmin) {
+    return <AdminViewOnlyNotice featureLabel="หน้าชำระเงิน" />;
   }
 
   if (status === "unauthenticated" || !session?.user) {
@@ -217,9 +239,10 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    setShowFieldErrors(true);
 
-    if (!name.trim() || !phone.trim() || !address.trim() || !postalCode.trim()) {
-      toast.error("กรุณากรอกข้อมูลที่อยู่จัดส่งให้ครบถ้วน");
+    if (!shippingValidation.valid) {
+      toast.error(shippingValidation.firstError || "กรุณากรอกข้อมูลที่อยู่จัดส่งจริงให้ครบถ้วน");
       return;
     }
 
@@ -296,10 +319,22 @@ export default function CheckoutPage() {
         <div className="lg:col-span-7 space-y-6">
           {/* Shipping Info */}
           <div className="p-6 rounded-xl bg-[#131318] border border-zinc-800 space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Truck className="w-4 h-4 text-orange-400" />
-              <span>1. ข้อมูลผู้รับและที่อยู่จัดส่ง</span>
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Truck className="w-4 h-4 text-orange-400" />
+                <span>1. ข้อมูลผู้รับและที่อยู่จัดส่งจริง</span>
+              </h3>
+              {shippingValidation.valid ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                  <CheckCircle2 className="w-3 h-3" />
+                  ข้อมูลจัดส่งถูกต้องครบถ้วน
+                </span>
+              ) : (
+                <span className="text-[11px] text-zinc-500">
+                  ตรวจสอบชื่อ เบอร์ไทย ที่อยู่ และรหัสไปรษณีย์ตามจังหวัดจริง
+                </span>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
               <div className="space-y-1">
@@ -307,58 +342,109 @@ export default function CheckoutPage() {
                 <input
                   type="text"
                   required
-                  placeholder="ชื่อจริง-นามสกุล"
+                  placeholder="ชื่อจริง นามสกุลจริง (เว้นวรรค)"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-[#0b0b0e] border border-zinc-800 rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-orange-500"
+                  className={`w-full bg-[#0b0b0e] border rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none ${
+                    fieldErrors.name
+                      ? "border-red-500/80 focus:border-red-400"
+                      : "border-zinc-800 focus:border-orange-500"
+                  }`}
                 />
+                {fieldErrors.name && (
+                  <p className="text-[11px] text-red-400">{fieldErrors.name}</p>
+                )}
               </div>
 
               <div className="space-y-1">
-                <label className="text-zinc-400">เบอร์โทรศัพท์ *</label>
+                <label className="text-zinc-400">เบอร์โทรศัพท์ (ไทย 9–10 หลัก) *</label>
                 <input
                   type="tel"
                   required
                   placeholder="08X-XXX-XXXX"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-[#0b0b0e] border border-zinc-800 rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-orange-500 font-mono"
+                  className={`w-full bg-[#0b0b0e] border rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none font-mono ${
+                    fieldErrors.phone
+                      ? "border-red-500/80 focus:border-red-400"
+                      : "border-zinc-800 focus:border-orange-500"
+                  }`}
                 />
+                {fieldErrors.phone && (
+                  <p className="text-[11px] text-red-400">{fieldErrors.phone}</p>
+                )}
               </div>
 
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-zinc-400">ที่อยู่จัดส่ง *</label>
+                <label className="text-zinc-400">
+                  ที่อยู่จัดส่ง * (ต้องระบุบ้านเลขที่ ซอย/ถนน ตำบล/แขวง อำเภอ/เขต)
+                </label>
                 <textarea
                   required
                   rows={2}
-                  placeholder="บ้านเลขที่, หมู่บ้าน, ถนน, ตำบล/แขวง, อำเภอ/เขต"
+                  placeholder="เช่น 99/12 หมู่ 4 ถ.สุขุมวิท แขวงคลองตัน เขตคลองเตย"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full bg-[#0b0b0e] border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 focus:outline-none focus:border-orange-500"
+                  className={`w-full bg-[#0b0b0e] border rounded-lg px-3 py-2 text-zinc-100 focus:outline-none ${
+                    fieldErrors.address
+                      ? "border-red-500/80 focus:border-red-400"
+                      : "border-zinc-800 focus:border-orange-500"
+                  }`}
                 />
+                {fieldErrors.address && (
+                  <p className="text-[11px] text-red-400">{fieldErrors.address}</p>
+                )}
               </div>
 
               <div className="space-y-1">
-                <label className="text-zinc-400">จังหวัด *</label>
-                <input
-                  type="text"
+                <label className="text-zinc-400">จังหวัด (77 จังหวัดในไทย) *</label>
+                <select
                   required
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
-                  className="w-full bg-[#0b0b0e] border border-zinc-800 rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-orange-500"
-                />
+                  className={`w-full bg-[#0b0b0e] border rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none ${
+                    fieldErrors.province
+                      ? "border-red-500/80 focus:border-red-400"
+                      : "border-zinc-800 focus:border-orange-500"
+                  }`}
+                >
+                  {THAI_PROVINCES.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.province && (
+                  <p className="text-[11px] text-red-400">{fieldErrors.province}</p>
+                )}
               </div>
 
               <div className="space-y-1">
-                <label className="text-zinc-400">รหัสไปรษณีย์ *</label>
+                <label className="text-zinc-400">
+                  รหัสไปรษณีย์ *{" "}
+                  {expectedPostalPrefixes.length > 0 && (
+                    <span className="text-zinc-500 font-mono">
+                      (ขึ้นต้นด้วย {expectedPostalPrefixes.join(", ")})
+                    </span>
+                  )}
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder="10110"
+                  maxLength={5}
+                  inputMode="numeric"
+                  placeholder={expectedPostalPrefixes[0] ? `${expectedPostalPrefixes[0]}XXX` : "10110"}
                   value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value)}
-                  className="w-full bg-[#0b0b0e] border border-zinc-800 rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-orange-500 font-mono"
+                  onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, "").slice(0, 5))}
+                  className={`w-full bg-[#0b0b0e] border rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none font-mono ${
+                    fieldErrors.postalCode
+                      ? "border-red-500/80 focus:border-red-400"
+                      : "border-zinc-800 focus:border-orange-500"
+                  }`}
                 />
+                {fieldErrors.postalCode && (
+                  <p className="text-[11px] text-red-400">{fieldErrors.postalCode}</p>
+                )}
               </div>
 
               <div className="space-y-1 sm:col-span-2">

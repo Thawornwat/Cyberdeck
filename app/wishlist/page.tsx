@@ -10,12 +10,14 @@ import { useCartStore } from "@/lib/cart-store";
 import { ProductData } from "@/lib/products-data";
 import { formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { AdminViewOnlyNotice } from "@/components/admin/AdminViewOnlyNotice";
 import { toast } from "sonner";
 
 export default function WishlistPage() {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const { items: rawItems, removeItem, clearWishlist } = useWishlistStore();
   const items = mounted && status === "authenticated" ? rawItems : [];
   const addCartItem = useCartStore((state) => state.addItem);
@@ -68,6 +70,10 @@ export default function WishlistPage() {
     }
     toast.success(`เพิ่ม "${item.name}" ลงตะกร้าแล้ว`);
   };
+
+  if (isAdmin) {
+    return <AdminViewOnlyNotice featureLabel="รายการโปรด" />;
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">

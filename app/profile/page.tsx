@@ -18,6 +18,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AdminViewOnlyNotice } from "@/components/admin/AdminViewOnlyNotice";
+import {
+  THAI_PROVINCES,
+  THAI_PROVINCE_POSTAL_PREFIX,
+  validateProvinceAndPostal,
+  validateRecipientName,
+  validateThaiAddress,
+  validateThaiPhone,
+} from "@/lib/shipping-validator";
 import { formatPrice } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -37,6 +46,7 @@ interface ProfileData {
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,7 +58,7 @@ export default function ProfilePage() {
   const [defaultPostalCode, setDefaultPostalCode] = useState("");
 
   useEffect(() => {
-    if (status === "unauthenticated") {
+    if (status === "unauthenticated" || isAdmin) {
       setLoading(false);
       return;
     }
@@ -71,6 +81,42 @@ export default function ProfilePage() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (name.trim()) {
+      const nameErr = validateRecipientName(name);
+      if (nameErr) {
+        toast.error(nameErr);
+        return;
+      }
+    }
+    if (phone.trim()) {
+      const phoneErr = validateThaiPhone(phone);
+      if (phoneErr) {
+        toast.error(phoneErr);
+        return;
+      }
+    }
+    if (defaultAddress.trim()) {
+      const addrErr = validateThaiAddress(defaultAddress);
+      if (addrErr) {
+        toast.error(addrErr);
+        return;
+      }
+    }
+    if (defaultPostalCode.trim() || defaultProvince.trim()) {
+      const { provinceError, postalError } = validateProvinceAndPostal(
+        defaultProvince,
+        defaultPostalCode
+      );
+      if (provinceError) {
+        toast.error(provinceError);
+        return;
+      }
+      if (defaultPostalCode.trim() && postalError) {
+        toast.error(postalError);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const res = await fetch("/api/profile", {
@@ -98,13 +144,17 @@ export default function ProfilePage() {
     }
   };
 
-  if (status === "loading" || loading) {
+  if (status === "loading" || (!isAdmin && loading)) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 text-orange-500 animate-spin" />
         <p className="text-xs text-zinc-400 font-mono">กำลังโหลดโปรไฟล์...</p>
       </div>
     );
+  }
+
+  if (isAdmin) {
+    return <AdminViewOnlyNotice featureLabel="หน้าโปรไฟล์สมาชิก" />;
   }
 
   if (status === "unauthenticated" || !session?.user) {
@@ -125,8 +175,6 @@ export default function ProfilePage() {
       </div>
     );
   }
-
-  const isAdmin = profile?.role === "ADMIN" || (session.user as { role?: string }).role === "ADMIN";
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -259,21 +307,37 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-zinc-400">จังหวัด</label>
-            <input
-              type="text"
+            <label className="text-zinc-400">จังหวัด (77 จังหวัด)</label>
+            <select
               value={defaultProvince}
               onChange={(e) => setDefaultProvince(e.target.value)}
               className="w-full bg-[#0b0b0e] border border-zinc-800 rounded-lg px-3 py-2.5 text-zinc-100 focus:border-orange-500 outline-none"
-            />
+            >
+              {THAI_PROVINCES.map((prov) => (
+                <option key={prov} value={prov}>
+                  {prov}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-zinc-400">รหัสไปรษณีย์</label>
+            <label className="text-zinc-400">
+              รหัสไปรษณีย์{" "}
+              {THAI_PROVINCE_POSTAL_PREFIX[defaultProvince] && (
+                <span className="text-zinc-500 font-mono">
+                  (ขึ้นต้นด้วย {THAI_PROVINCE_POSTAL_PREFIX[defaultProvince].join(", ")})
+                </span>
+              )}
+            </label>
             <input
               type="text"
+              maxLength={5}
+              inputMode="numeric"
               value={defaultPostalCode}
-              onChange={(e) => setDefaultPostalCode(e.target.value)}
+              onChange={(e) =>
+                setDefaultPostalCode(e.target.value.replace(/\D/g, "").slice(0, 5))
+              }
               placeholder="10110"
               className="w-full bg-[#0b0b0e] border border-zinc-800 rounded-lg px-3 py-2.5 text-zinc-100 font-mono focus:border-orange-500 outline-none"
             />

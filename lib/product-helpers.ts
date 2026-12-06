@@ -1,13 +1,82 @@
-export function formatDbProduct(p: any) {
-  const regularPrice = Number(p.price);
-  const promotionalPrice = p.salePrice ? Number(p.salePrice) : null;
+export function parseSaleEndsAt(raw: unknown): Date | null {
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const d = new Date(trimmed);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function resolveEffectivePricing(
+  rawPrice: number,
+  rawSalePrice: number | null | undefined,
+  saleEndsAt: Date | string | null | undefined
+) {
+  const regularPrice = Number(rawPrice);
+  const promotionalPrice = rawSalePrice ? Number(rawSalePrice) : null;
+  const saleEndMs = saleEndsAt ? new Date(saleEndsAt).getTime() : null;
+  const notExpired = saleEndMs === null || (!Number.isNaN(saleEndMs) && saleEndMs > Date.now());
   const hasDiscount =
     promotionalPrice !== null &&
     promotionalPrice > 0 &&
-    promotionalPrice < regularPrice;
+    promotionalPrice < regularPrice &&
+    notExpired;
 
-  const sellingPrice = hasDiscount ? promotionalPrice : regularPrice;
-  const originalPrice = hasDiscount ? regularPrice : undefined;
+  return {
+    regularPrice,
+    promotionalPrice,
+    hasDiscount,
+    sellingPrice: hasDiscount ? promotionalPrice! : regularPrice,
+    originalPrice: hasDiscount ? regularPrice : undefined,
+    saleEndsAtIso:
+      saleEndsAt && !Number.isNaN(new Date(saleEndsAt).getTime())
+        ? new Date(saleEndsAt).toISOString()
+        : null,
+  };
+}
+
+export function getRemainingTimeParts(
+  targetIso: string | null | undefined,
+  nowMs: number = Date.now()
+) {
+  if (!targetIso) return null;
+  const endMs = new Date(targetIso).getTime();
+  if (Number.isNaN(endMs)) return null;
+
+  const diffSec = Math.max(0, Math.floor((endMs - nowMs) / 1000));
+  const expired = endMs <= nowMs;
+  const days = Math.floor(diffSec / 86400);
+  const hours = Math.floor((diffSec % 86400) / 3600);
+  const minutes = Math.floor((diffSec % 3600) / 60);
+  const seconds = diffSec % 60;
+  const totalHours = Math.floor(diffSec / 3600);
+
+  return {
+    expired,
+    diffSec,
+    days,
+    hours,
+    minutes,
+    seconds,
+    totalHours,
+    hh: String(totalHours).padStart(2, "0"),
+    mm: String(minutes).padStart(2, "0"),
+    ss: String(seconds).padStart(2, "0"),
+    label: expired
+      ? "หมดเวลาโปรโมชั่น"
+      : days > 0
+      ? `${days} วัน ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+      : `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`,
+  };
+}
+
+export function formatDbProduct(p: any) {
+  const {
+    regularPrice,
+    promotionalPrice,
+    sellingPrice,
+    originalPrice,
+    saleEndsAtIso,
+  } = resolveEffectivePricing(p.price, p.salePrice, p.saleEndsAt);
 
   const reviews = Array.isArray(p.reviews) ? p.reviews : [];
   const reviewsCount = reviews.length;
@@ -40,6 +109,7 @@ export function formatDbProduct(p: any) {
     originalPrice,
     rawPrice: regularPrice,
     rawSalePrice: promotionalPrice,
+    saleEndsAt: saleEndsAtIso,
     inStock: (p.stock || 0) > 0,
     stockCount: p.stock || 0,
     sold: p.sold || 0,

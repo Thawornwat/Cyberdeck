@@ -3,11 +3,20 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-guard";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isValidSlipUrl } from "@/lib/slip-validator";
+import { resolveEffectivePricing } from "@/lib/product-helpers";
+import { validateShippingInfo } from "@/lib/shipping-validator";
 
 export async function POST(req: Request) {
   try {
     const { user, errorResponse } = await requireAuth();
     if (errorResponse || !user) return errorResponse!;
+
+    if (user.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "บัญชีผู้ดูแลระบบ (ADMIN) สามารถดูหน้าเว็บได้อย่างเดียว ไม่สามารถสั่งซื้อสินค้าได้" },
+        { status: 403 }
+      );
+    }
 
     const ip = getClientIp(req);
     const rate = checkRateLimit(`order:${user.id}:${ip}`, 10, 60_000);
@@ -29,17 +38,22 @@ export async function POST(req: Request) {
       );
     }
 
-    if (
-      !customer?.name?.trim() ||
-      !customer?.phone?.trim() ||
-      !customer?.address?.trim() ||
-      !customer?.postalCode?.trim()
-    ) {
+    const shippingCheck = validateShippingInfo({
+      name: customer?.name,
+      phone: customer?.phone,
+      address: customer?.address,
+      province: customer?.province,
+      postalCode: customer?.postalCode,
+    });
+
+    if (!shippingCheck.valid) {
       return NextResponse.json(
-        { error: "กรุณาระบุข้อมูลผู้รับและที่อยู่จัดส่งให้ครบถ้วน" },
+        { error: shippingCheck.firstError || "ข้อมูลผู้รับและที่อยู่จัดส่งไม่ถูกต้อง" },
         { status: 400 }
       );
     }
+
+    const validCustomer = shippingCheck.normalized;
 
     const method = paymentMethod === "promptpay" ? "promptpay" : "promptpay";
 
@@ -103,11 +117,11 @@ export async function POST(req: Request) {
         );
       }
 
-      const hasDiscount =
-        dbProduct.salePrice !== null &&
-        dbProduct.salePrice > 0 &&
-        dbProduct.salePrice < dbProduct.price;
-      const unitPrice = hasDiscount ? Number(dbProduct.salePrice) : Number(dbProduct.price);
+      const { sellingPrice: unitPrice } = resolveEffectivePricing(
+        dbProduct.price,
+        dbProduct.salePrice,
+        dbProduct.saleEndsAt
+      );
 
       verifiedItems.push({
         productId: dbProduct.id,
@@ -171,9 +185,7 @@ export async function POST(req: Request) {
       .toString(36)
       .slice(2, 5)
       .toUpperCase()}`;
-    const fullShippingAddress = `${customer.name.trim()} (โทร: ${customer.phone.trim()})\n${customer.address.trim()} จ.${
-      customer.province?.trim() || "กรุงเทพมหานคร"
-    } ${customer.postalCode.trim()}`;
+    const fullShippingAddress = `${validCustomer.name} (โทร: ${validCustomer.phone})\n${validCustomer.address} จ.${validCustomer.province} ${validCustomer.postalCode}`;
 
     const order = await prisma.$transaction(async (tx) => {
       // Atomic stock decrement with guard against race condition
@@ -205,10 +217,10 @@ export async function POST(req: Request) {
         await tx.user.update({
           where: { id: user.id },
           data: {
-            phone: customer.phone.trim(),
-            defaultAddress: customer.address.trim(),
-            defaultProvince: customer.province?.trim() || "กรุงเทพมหานคร",
-            defaultPostalCode: customer.postalCode.trim(),
+            phone: validCustomer.phone,
+            defaultAddress: validCustomer.address,
+            defaultProvince: validCustomer.province,
+            defaultPostalCode: validCustomer.postalCode,
           },
         });
       }

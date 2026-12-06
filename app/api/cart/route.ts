@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-guard";
+import { resolveEffectivePricing } from "@/lib/product-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,11 @@ async function getFormattedUserCart(userId: string) {
     .filter((r) => r.product && r.product.isActive)
     .map((r) => {
       const p = r.product;
-      const regularPrice = Number(p.price);
-      const promo = p.salePrice ? Number(p.salePrice) : null;
-      const hasDiscount = promo !== null && promo > 0 && promo < regularPrice;
-      const unitPrice = hasDiscount ? promo : regularPrice;
-      const originalPrice = hasDiscount ? regularPrice : undefined;
+      const { sellingPrice: unitPrice, originalPrice } = resolveEffectivePricing(
+        p.price,
+        p.salePrice,
+        p.saleEndsAt
+      );
 
       return {
         id: r.id,
@@ -48,6 +49,10 @@ export async function GET() {
     const { user, errorResponse } = await requireAuth();
     if (errorResponse || !user) return errorResponse!;
 
+    if (user.role === "ADMIN") {
+      return NextResponse.json({ success: true, items: [] });
+    }
+
     const items = await getFormattedUserCart(user.id);
     return NextResponse.json({ success: true, items });
   } catch (error) {
@@ -63,6 +68,13 @@ export async function POST(req: Request) {
   try {
     const { user, errorResponse } = await requireAuth();
     if (errorResponse || !user) return errorResponse!;
+
+    if (user.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "บัญชีผู้ดูแลระบบ (ADMIN) สามารถดูหน้าเว็บได้อย่างเดียว ไม่สามารถสั่งซื้อสินค้าได้" },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json();
     const productId = String(body.productId || "").trim();
@@ -128,6 +140,13 @@ export async function PATCH(req: Request) {
   try {
     const { user, errorResponse } = await requireAuth();
     if (errorResponse || !user) return errorResponse!;
+
+    if (user.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "บัญชีผู้ดูแลระบบ (ADMIN) สามารถดูหน้าเว็บได้อย่างเดียว ไม่สามารถแก้ไขตะกร้าสินค้าได้" },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json();
     const productId = String(body.productId || "").trim();

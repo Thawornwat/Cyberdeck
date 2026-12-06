@@ -26,7 +26,8 @@ const CHART_COLORS = ["#f97316", "#facc15", "#e4e4e7"];
 function CompareContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const initialP1 = searchParams.get("p1") || "";
   const initialP2 = searchParams.get("p2") || "";
 
@@ -89,6 +90,10 @@ function CompareContent() {
   };
 
   const handleAddToCart = async (product: ProductData) => {
+    if (isAdmin) {
+      toast.info("บัญชี Admin สามารถดูสินค้าได้อย่างเดียว ไม่สามารถสั่งซื้อได้");
+      return;
+    }
     if (status !== "authenticated") {
       toast.error("กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนเพิ่มสินค้าลงตะกร้า");
       router.push("/login?callbackUrl=/compare");
@@ -292,16 +297,24 @@ function CompareContent() {
                       </div>
                     </div>
 
-                    <Button
-                      size="sm"
-                      variant={product.inStock ? "default" : "secondary"}
-                      disabled={!product.inStock}
-                      onClick={() => handleAddToCart(product)}
-                      className="w-full gap-1.5 text-xs"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>{product.inStock ? "ใส่ตะกร้า" : "หมดสต็อก"}</span>
-                    </Button>
+                    {isAdmin ? (
+                      <Link href={`/products/${product.slug}`}>
+                        <Button size="sm" variant="outline" className="w-full text-xs">
+                          ดูรายละเอียด
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={product.inStock ? "default" : "secondary"}
+                        disabled={!product.inStock}
+                        onClick={() => handleAddToCart(product)}
+                        className="w-full gap-1.5 text-xs"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        <span>{product.inStock ? "ใส่ตะกร้า" : "หมดสต็อก"}</span>
+                      </Button>
+                    )}
                   </div>
                 </th>
               ))}

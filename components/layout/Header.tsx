@@ -44,6 +44,10 @@ export function Header() {
   const setIsCartOpen = useCartStore((state) => state.setIsOpen);
 
   const handleOpenCart = () => {
+    if (isAdmin) {
+      toast.info("บัญชี Admin สามารถดูหน้าร้านได้อย่างเดียว ไม่สามารถสั่งซื้อสินค้าได้");
+      return;
+    }
     if (status !== "authenticated") {
       toast.error("กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนใช้งานตะกร้าสินค้า");
       router.push(`/login?callbackUrl=${encodeURIComponent(pathname || "/")}`);
@@ -97,6 +101,8 @@ export function Header() {
     { name: "เปรียบเทียบสเปก", href: "/compare" },
   ];
 
+  const isAdminPage = pathname?.startsWith("/admin");
+
   return (
     <>
       <header
@@ -106,7 +112,11 @@ export function Header() {
             : "bg-[#0b0b0e]/85 backdrop-blur-sm border-zinc-900 py-3.5"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <div
+          className={`${
+            isAdminPage ? "max-w-[1680px] px-4 sm:px-8 lg:px-10" : "max-w-7xl px-4 sm:px-6 lg:px-8"
+          } mx-auto flex items-center justify-between gap-4`}
+        >
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 group">
             <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-zinc-800 group-hover:border-orange-500/60 transition-colors flex-shrink-0 bg-[#131318]">
@@ -159,38 +169,42 @@ export function Header() {
               <Search className="w-4 h-4" />
             </Button>
 
-            {/* Wishlist Link */}
-            <Link href="/wishlist">
+            {/* Wishlist Link (hidden for Admin) */}
+            {!isAdmin && (
+              <Link href="/wishlist">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative text-zinc-300 hover:text-orange-400"
+                  title="รายการโปรด"
+                >
+                  <Heart className="w-4 h-4" />
+                  {totalWishlistItems > 0 && (
+                    <span className="absolute top-1 right-1 flex items-center justify-center min-w-4 h-4 px-1 text-[10px] font-bold bg-orange-500 text-zinc-950 rounded-full">
+                      {totalWishlistItems}
+                    </span>
+                  )}
+                </Button>
+              </Link>
+            )}
+
+            {/* Cart Trigger (hidden for Admin) */}
+            {!isAdmin && (
               <Button
-                variant="ghost"
-                size="icon"
-                className="relative text-zinc-300 hover:text-orange-400"
-                title="รายการโปรด"
+                variant="outline"
+                size="sm"
+                onClick={handleOpenCart}
+                className="relative rounded-lg px-3 border-zinc-800 bg-[#131318] hover:border-orange-500/60 hover:bg-zinc-900 text-zinc-100"
               >
-                <Heart className="w-4 h-4" />
-                {totalWishlistItems > 0 && (
-                  <span className="absolute top-1 right-1 flex items-center justify-center min-w-4 h-4 px-1 text-[10px] font-bold bg-orange-500 text-zinc-950 rounded-full">
-                    {totalWishlistItems}
+                <ShoppingCart className="w-4 h-4 text-orange-400" />
+                <span className="hidden sm:inline text-xs font-semibold">ตะกร้า</span>
+                {totalCartItems > 0 && (
+                  <span className="flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold bg-orange-500 text-zinc-950 rounded-md font-mono">
+                    {totalCartItems}
                   </span>
                 )}
               </Button>
-            </Link>
-
-            {/* Cart Trigger */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleOpenCart}
-              className="relative rounded-lg px-3 border-zinc-800 bg-[#131318] hover:border-orange-500/60 hover:bg-zinc-900 text-zinc-100"
-            >
-              <ShoppingCart className="w-4 h-4 text-orange-400" />
-              <span className="hidden sm:inline text-xs font-semibold">ตะกร้า</span>
-              {totalCartItems > 0 && (
-                <span className="flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold bg-orange-500 text-zinc-950 rounded-md font-mono">
-                  {totalCartItems}
-                </span>
-              )}
-            </Button>
+            )}
 
             {/* User Account / Login */}
             {status === "authenticated" && session?.user ? (
@@ -247,41 +261,45 @@ export function Header() {
                       </Link>
                     )}
 
-                    <Link
-                      href="/profile/orders"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
-                    >
-                      <Package className="w-4 h-4 text-orange-400" />
-                      <span>คำสั่งซื้อของฉัน</span>
-                    </Link>
+                    {!isAdmin && (
+                      <>
+                        <Link
+                          href="/profile/orders"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                        >
+                          <Package className="w-4 h-4 text-orange-400" />
+                          <span>คำสั่งซื้อของฉัน</span>
+                        </Link>
 
-                    <Link
-                      href="/profile"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
-                    >
-                      <User className="w-4 h-4 text-zinc-400" />
-                      <span>โปรไฟล์ & ที่อยู่จัดส่ง</span>
-                    </Link>
+                        <Link
+                          href="/profile"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                        >
+                          <User className="w-4 h-4 text-zinc-400" />
+                          <span>โปรไฟล์ & ที่อยู่จัดส่ง</span>
+                        </Link>
 
-                    <Link
-                      href="/wishlist"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
-                    >
-                      <Heart className="w-4 h-4 text-zinc-400" />
-                      <span>รายการโปรด ({totalWishlistItems})</span>
-                    </Link>
+                        <Link
+                          href="/wishlist"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                        >
+                          <Heart className="w-4 h-4 text-zinc-400" />
+                          <span>รายการโปรด ({totalWishlistItems})</span>
+                        </Link>
 
-                    <Link
-                      href="/products"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
-                    >
-                      <ShoppingBag className="w-4 h-4 text-zinc-400" />
-                      <span>แค็ตตาล็อกสินค้า</span>
-                    </Link>
+                        <Link
+                          href="/products"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                        >
+                          <ShoppingBag className="w-4 h-4 text-zinc-400" />
+                          <span>แค็ตตาล็อกสินค้า</span>
+                        </Link>
+                      </>
+                    )}
 
                     <button
                       onClick={() => {
@@ -365,30 +383,34 @@ export function Header() {
                     </Link>
                   )}
 
-                  <Link
-                    href="/profile/orders"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm text-zinc-200 px-3 py-2"
-                  >
-                    <Package className="w-4 h-4 text-orange-400" />
-                    <span>คำสั่งซื้อของฉัน</span>
-                  </Link>
-                  <Link
-                    href="/profile"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm text-zinc-300 px-3 py-2"
-                  >
-                    <User className="w-4 h-4 text-zinc-400" />
-                    <span>โปรไฟล์สมาชิก</span>
-                  </Link>
-                  <Link
-                    href="/wishlist"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm text-zinc-300 px-3 py-2"
-                  >
-                    <Heart className="w-4 h-4 text-zinc-400" />
-                    <span>รายการโปรด ({totalWishlistItems})</span>
-                  </Link>
+                  {!isAdmin && (
+                    <>
+                      <Link
+                        href="/profile/orders"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center gap-2 text-sm text-zinc-200 px-3 py-2"
+                      >
+                        <Package className="w-4 h-4 text-orange-400" />
+                        <span>คำสั่งซื้อของฉัน</span>
+                      </Link>
+                      <Link
+                        href="/profile"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center gap-2 text-sm text-zinc-300 px-3 py-2"
+                      >
+                        <User className="w-4 h-4 text-zinc-400" />
+                        <span>โปรไฟล์สมาชิก</span>
+                      </Link>
+                      <Link
+                        href="/wishlist"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center gap-2 text-sm text-zinc-300 px-3 py-2"
+                      >
+                        <Heart className="w-4 h-4 text-zinc-400" />
+                        <span>รายการโปรด ({totalWishlistItems})</span>
+                      </Link>
+                    </>
+                  )}
                   <button
                     onClick={() => {
                       setIsMobileMenuOpen(false);

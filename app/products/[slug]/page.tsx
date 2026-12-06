@@ -16,9 +16,11 @@ import {
   Loader2,
   Star,
   AlertCircle,
+  Clock,
 } from "lucide-react";
 import { ProductData } from "@/lib/products-data";
 import { formatPrice } from "@/lib/utils";
+import { getRemainingTimeParts } from "@/lib/product-helpers";
 import { useCartStore } from "@/lib/cart-store";
 import { useWishlistStore } from "@/lib/wishlist-store";
 import { Button } from "@/components/ui/button";
@@ -33,7 +35,8 @@ export default function ProductDetailPage({
 }) {
   const resolvedParams = use(params);
   const router = useRouter();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const [product, setProduct] = useState<ProductData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
@@ -41,6 +44,7 @@ export default function ProductDetailPage({
   const [selectedStorageIndex, setSelectedStorageIndex] = useState(0);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [activeTab, setActiveTab] = useState<"specs" | "performance" | "reviews">("specs");
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   const addItem = useCartStore((state) => state.addItem);
   const { toggleItem, isInWishlist } = useWishlistStore();
@@ -74,6 +78,13 @@ export default function ProductDetailPage({
     };
   }, [resolvedParams.slug]);
 
+  useEffect(() => {
+    if (!product?.saleEndsAt) return;
+    setNowMs(Date.now());
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [product?.saleEndsAt]);
+
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
@@ -101,9 +112,20 @@ export default function ProductDetailPage({
 
   const isWishlisted = status === "authenticated" ? isInWishlist(product.id) : false;
   const currentStorage = product.options?.storage?.[selectedStorageIndex];
-  const finalPrice = product.price + (currentStorage?.priceOffset || 0);
+  const saleRemaining =
+    product.originalPrice && product.saleEndsAt && nowMs !== null
+      ? getRemainingTimeParts(product.saleEndsAt, nowMs)
+      : null;
+  const isSaleExpired = Boolean(saleRemaining?.expired);
+  const activeBasePrice = isSaleExpired && product.originalPrice ? product.originalPrice : product.price;
+  const activeOriginalPrice = isSaleExpired ? undefined : product.originalPrice;
+  const finalPrice = activeBasePrice + (currentStorage?.priceOffset || 0);
 
   const handleAddToCart = async () => {
+    if (isAdmin) {
+      toast.info("บัญชี Admin สามารถดูสินค้าได้อย่างเดียว ไม่สามารถสั่งซื้อได้");
+      return;
+    }
     if (status !== "authenticated") {
       toast.error("กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนเพิ่มสินค้าลงตะกร้า");
       router.push(`/login?callbackUrl=${encodeURIComponent(`/products/${product.slug}`)}`);
@@ -236,19 +258,27 @@ export default function ProductDetailPage({
           </div>
 
           {/* Price */}
-          <div className="p-4 rounded-lg bg-[#0b0b0e] border border-zinc-800 flex items-baseline justify-between flex-wrap gap-2">
+          <div className="p-4 rounded-lg bg-[#0b0b0e] border border-zinc-800 flex items-baseline justify-between flex-wrap gap-3">
             <div>
               <div className="text-3xl font-bold text-orange-400 font-mono">
                 {formatPrice(finalPrice)}
               </div>
-              {product.originalPrice && (
+              {activeOriginalPrice && (
                 <div className="text-xs text-zinc-500 line-through font-mono">
-                  ราคาปกติ {formatPrice(product.originalPrice)}
+                  ราคาปกติ {formatPrice(activeOriginalPrice)}
                 </div>
               )}
             </div>
-            <div className="text-xs text-zinc-400 font-mono">
-              ยอดขายแล้ว {product.sold || 0} เครื่อง
+            <div className="flex flex-col items-end gap-1">
+              <div className="text-xs text-zinc-400 font-mono">
+                ยอดขายแล้ว {product.sold || 0} เครื่อง
+              </div>
+              {saleRemaining && !saleRemaining.expired && (
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-orange-300 bg-orange-500/10 border border-orange-500/30 px-2.5 py-1 rounded-md">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>ลดราคาเหลือ {saleRemaining.label}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -308,44 +338,52 @@ export default function ProductDetailPage({
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2.5 pt-2">
-            <Button
-              variant={product.inStock ? "default" : "secondary"}
-              size="lg"
-              disabled={!product.inStock}
-              onClick={handleAddToCart}
-              className="flex-1 gap-2"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span>{product.inStock ? "เพิ่มลงตะกร้า" : "สินค้าหมดสต็อก"}</span>
-            </Button>
+            {isAdmin ? (
+              <div className="flex-1 px-4 py-2.5 rounded-lg bg-[#0b0b0e] border border-orange-500/30 text-xs text-orange-300 flex items-center justify-center font-medium">
+                โหมด Admin: ดูรายละเอียดสินค้าอย่างเดียว (ไม่สามารถสั่งซื้อได้)
+              </div>
+            ) : (
+              <>
+                <Button
+                  variant={product.inStock ? "default" : "secondary"}
+                  size="lg"
+                  disabled={!product.inStock}
+                  onClick={handleAddToCart}
+                  className="flex-1 gap-2"
+                >
+                  <ShoppingCart className="w-4 h-4" />
+                  <span>{product.inStock ? "เพิ่มลงตะกร้า" : "สินค้าหมดสต็อก"}</span>
+                </Button>
 
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                if (status !== "authenticated") {
-                  toast.error("กรุณาเข้าสู่ระบบก่อนบันทึกรายการโปรด");
-                  router.push(`/login?callbackUrl=${encodeURIComponent(`/products/${product.slug}`)}`);
-                  return;
-                }
-                toggleItem({
-                  id: product.id,
-                  slug: product.slug,
-                  name: product.name,
-                  brand: product.brand,
-                  price: product.price,
-                  originalPrice: product.originalPrice,
-                  image: product.images[0] || "",
-                });
-                toast.success(
-                  isWishlisted ? "นำออกจากรายการโปรดแล้ว" : "บันทึกในรายการโปรดแล้ว"
-                );
-              }}
-              className={isWishlisted ? "border-orange-500 text-orange-400" : ""}
-              title="บันทึกรายการโปรด"
-            >
-              <Heart className={`w-4 h-4 ${isWishlisted ? "fill-orange-400" : ""}`} />
-            </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => {
+                    if (status !== "authenticated") {
+                      toast.error("กรุณาเข้าสู่ระบบก่อนบันทึกรายการโปรด");
+                      router.push(`/login?callbackUrl=${encodeURIComponent(`/products/${product.slug}`)}`);
+                      return;
+                    }
+                    toggleItem({
+                      id: product.id,
+                      slug: product.slug,
+                      name: product.name,
+                      brand: product.brand,
+                      price: product.price,
+                      originalPrice: product.originalPrice,
+                      image: product.images[0] || "",
+                    });
+                    toast.success(
+                      isWishlisted ? "นำออกจากรายการโปรดแล้ว" : "บันทึกในรายการโปรดแล้ว"
+                    );
+                  }}
+                  className={isWishlisted ? "border-orange-500 text-orange-400" : ""}
+                  title="บันทึกรายการโปรด"
+                >
+                  <Heart className={`w-4 h-4 ${isWishlisted ? "fill-orange-400" : ""}`} />
+                </Button>
+              </>
+            )}
 
             <Link href={`/compare?p1=${product.id}`}>
               <Button variant="outline" size="lg" className="gap-2">

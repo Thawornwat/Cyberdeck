@@ -70,6 +70,7 @@ export interface RawAdminProduct {
   description: string;
   price: number;
   salePrice?: number | null;
+  saleEndsAt?: string | null;
   stock: number;
   sold: number;
   featured: boolean;

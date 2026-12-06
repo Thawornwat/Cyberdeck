@@ -26,7 +26,14 @@ function AccountStoreSync() {
     if (status === "loading") return;
 
     if (status === "authenticated" && session?.user) {
+      const userRole = (session.user as { role?: string } | undefined)?.role;
       const userKey = session.user.id || session.user.email || "";
+      if (userRole === "ADMIN") {
+        lastUserKeyRef.current = userKey;
+        useCartStore.getState().resetLocalCart();
+        useWishlistStore.getState().resetWishlist();
+        return;
+      }
       if (lastUserKeyRef.current !== userKey) {
         if (lastUserKeyRef.current !== null) {
           useWishlistStore.getState().resetWishlist();

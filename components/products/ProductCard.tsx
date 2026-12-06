@@ -4,9 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ShoppingCart, Scale, Cpu, Monitor, Heart, Star } from "lucide-react";
+import { ShoppingCart, Scale, Cpu, Monitor, Heart, Star, Clock } from "lucide-react";
 import { ProductData } from "@/lib/products-data";
 import { formatPrice } from "@/lib/utils";
+import { getRemainingTimeParts } from "@/lib/product-helpers";
 import { useCartStore } from "@/lib/cart-store";
 import { useWishlistStore } from "@/lib/wishlist-store";
 import { Button } from "@/components/ui/button";
@@ -19,20 +20,31 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const [mounted, setMounted] = React.useState(false);
+  const [nowMs, setNowMs] = React.useState<number | null>(null);
   const router = useRouter();
   const pathname = usePathname();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const addItem = useCartStore((state) => state.addItem);
   const { toggleItem, isInWishlist } = useWishlistStore();
   const wishlisted = mounted && status === "authenticated" ? isInWishlist(product.id) : false;
 
   React.useEffect(() => {
     setMounted(true);
-  }, []);
+    if (!product.saleEndsAt) return;
+    setNowMs(Date.now());
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [product.saleEndsAt]);
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (isAdmin) {
+      toast.info("บัญชี Admin สามารถดูสินค้าได้อย่างเดียว ไม่สามารถสั่งซื้อได้");
+      return;
+    }
 
     if (status !== "authenticated") {
       toast.error("กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนเพิ่มสินค้าลงตะกร้า");
@@ -74,6 +86,11 @@ export function ProductCard({ product }: ProductCardProps) {
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isAdmin) {
+      toast.info("บัญชี Admin สามารถดูสินค้าได้อย่างเดียว ไม่สามารถสั่งซื้อได้");
+      return;
+    }
+
     if (status !== "authenticated") {
       toast.error("กรุณาเข้าสู่ระบบก่อนบันทึกรายการโปรด");
       router.push(`/login?callbackUrl=${encodeURIComponent(pathname || "/products")}`);
@@ -93,8 +110,17 @@ export function ProductCard({ product }: ProductCardProps) {
     );
   };
 
-  const discountPercent = product.originalPrice
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+  const saleRemaining =
+    product.originalPrice && product.saleEndsAt && nowMs !== null
+      ? getRemainingTimeParts(product.saleEndsAt, nowMs)
+      : null;
+
+  const isSaleExpired = Boolean(saleRemaining?.expired);
+  const displayPrice = isSaleExpired && product.originalPrice ? product.originalPrice : product.price;
+  const displayOriginalPrice = isSaleExpired ? undefined : product.originalPrice;
+
+  const discountPercent = displayOriginalPrice
+    ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
     : 0;
 
   return (
@@ -116,22 +142,30 @@ export function ProductCard({ product }: ProductCardProps) {
             เหลือ {product.stockCount} ชิ้น
           </Badge>
         )}
+        {saleRemaining && !saleRemaining.expired && (
+          <Badge variant="outline" className="text-[10px] bg-[#0b0b0e]/90 border-orange-500/40 text-orange-300 font-mono">
+            <Clock className="w-2.5 h-2.5 mr-1" />
+            {saleRemaining.label}
+          </Badge>
+        )}
       </div>
 
       {/* Quick Actions */}
       <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={handleWishlist}
-          className={`p-2 rounded-lg border backdrop-blur-sm transition-colors cursor-pointer ${
-            wishlisted
-              ? "bg-orange-500/15 border-orange-500/50 text-orange-400"
-              : "bg-[#0b0b0e]/85 border-zinc-800 text-zinc-400 hover:text-orange-400"
-          }`}
-          title="บันทึกรายการโปรด"
-        >
-          <Heart className={`w-3.5 h-3.5 ${wishlisted ? "fill-orange-400" : ""}`} />
-        </button>
+        {!isAdmin && (
+          <button
+            type="button"
+            onClick={handleWishlist}
+            className={`p-2 rounded-lg border backdrop-blur-sm transition-colors cursor-pointer ${
+              wishlisted
+                ? "bg-orange-500/15 border-orange-500/50 text-orange-400"
+                : "bg-[#0b0b0e]/85 border-zinc-800 text-zinc-400 hover:text-orange-400"
+            }`}
+            title="บันทึกรายการโปรด"
+          >
+            <Heart className={`w-3.5 h-3.5 ${wishlisted ? "fill-orange-400" : ""}`} />
+          </button>
+        )}
         <Link
           href={`/compare?p1=${product.id}`}
           className="p-2 rounded-lg bg-[#0b0b0e]/85 border border-zinc-800 text-zinc-400 hover:text-orange-400 hover:border-orange-500/50 transition-colors"
@@ -193,25 +227,33 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="pt-3 border-t border-zinc-800 flex items-center justify-between gap-2">
           <div>
             <div className="text-base sm:text-lg font-bold text-orange-400 font-mono tracking-tight">
-              {formatPrice(product.price)}
+              {formatPrice(displayPrice)}
             </div>
-            {product.originalPrice && (
+            {displayOriginalPrice && (
               <div className="text-[11px] text-zinc-500 line-through font-mono -mt-0.5">
-                {formatPrice(product.originalPrice)}
+                {formatPrice(displayOriginalPrice)}
               </div>
             )}
           </div>
 
-          <Button
-            size="sm"
-            variant={product.inStock ? "default" : "secondary"}
-            disabled={!product.inStock}
-            onClick={handleAddToCart}
-            className="px-3 text-xs font-bold"
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            <span>{product.inStock ? "ใส่ตะกร้า" : "หมดสต็อก"}</span>
-          </Button>
+          {isAdmin ? (
+            <Link href={`/products/${product.slug}`}>
+              <Button size="sm" variant="outline" className="px-3 text-xs font-bold">
+                ดูสเปก
+              </Button>
+            </Link>
+          ) : (
+            <Button
+              size="sm"
+              variant={product.inStock ? "default" : "secondary"}
+              disabled={!product.inStock}
+              onClick={handleAddToCart}
+              className="px-3 text-xs font-bold"
+            >
+              <ShoppingCart className="w-3.5 h-3.5" />
+              <span>{product.inStock ? "ใส่ตะกร้า" : "หมดสต็อก"}</span>
+            </Button>
+          )}
         </div>
       </div>
     </div>

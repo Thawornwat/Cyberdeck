@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import {
   X,
   Trash2,
@@ -18,6 +19,9 @@ import { formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 export function CartDrawer() {
+  const { data: session } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
+
   const {
     items,
     isOpen,
@@ -36,7 +40,7 @@ export function CartDrawer() {
   const [couponSuccess, setCouponSuccess] = useState("");
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
 
-  if (!isOpen) return null;
+  if (!isOpen || isAdmin) return null;
 
   const subtotal = getSubtotal();
   const freeShippingThreshold = 2000;

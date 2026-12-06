@@ -91,6 +91,7 @@ model Product {
   description  String
   price        Float
   salePrice    Float?
+  saleEndsAt   DateTime?
   stock        Int      @default(0)
   sold         Int      @default(0)
   categoryId   String

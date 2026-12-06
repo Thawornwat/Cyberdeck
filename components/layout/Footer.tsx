@@ -1,8 +1,14 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { ShieldCheck, QrCode, ExternalLink } from "lucide-react";
 
 export function Footer() {
+  const { data: session } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
+
   return (
     <footer className="bg-[#09090c] border-t border-zinc-800/90 text-zinc-400 mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -60,21 +66,31 @@ export function Footer() {
                   เปรียบเทียบสเปกเครื่อง
                 </Link>
               </li>
-              <li>
-                <Link href="/wishlist" className="hover:text-orange-400 transition-colors">
-                  รายการโปรด
-                </Link>
-              </li>
-              <li>
-                <Link href="/profile/orders" className="hover:text-orange-400 transition-colors">
-                  ติดตามคำสั่งซื้อ
-                </Link>
-              </li>
-              <li>
-                <Link href="/profile" className="hover:text-orange-400 transition-colors">
-                  โปรไฟล์สมาชิก
-                </Link>
-              </li>
+              {isAdmin ? (
+                <li>
+                  <Link href="/admin" className="text-orange-400 hover:underline font-semibold">
+                    จัดการระบบร้าน (Admin)
+                  </Link>
+                </li>
+              ) : (
+                <>
+                  <li>
+                    <Link href="/wishlist" className="hover:text-orange-400 transition-colors">
+                      รายการโปรด
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/profile/orders" className="hover:text-orange-400 transition-colors">
+                      ติดตามคำสั่งซื้อ
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/profile" className="hover:text-orange-400 transition-colors">
+                      โปรไฟล์สมาชิก
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 

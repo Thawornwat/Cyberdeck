@@ -17,6 +17,7 @@ import { formatPrice, formatDate } from "@/lib/utils";
 import { useCartStore } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AdminViewOnlyNotice } from "@/components/admin/AdminViewOnlyNotice";
 import { toast } from "sonner";
 
 interface OrderItem {
@@ -49,6 +50,7 @@ interface UserOrder {
 
 export default function CustomerOrdersPage() {
   const { data: session, status } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const [orders, setOrders] = useState<UserOrder[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -57,7 +59,7 @@ export default function CustomerOrdersPage() {
 
   useEffect(() => {
     async function loadOrders() {
-      if (status === "unauthenticated") {
+      if (status === "unauthenticated" || isAdmin) {
         setLoading(false);
         return;
       }
@@ -113,13 +115,17 @@ export default function CustomerOrdersPage() {
     }
   };
 
-  if (status === "loading" || loading) {
+  if (status === "loading" || (!isAdmin && loading)) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 text-orange-500 animate-spin" />
         <p className="text-xs text-zinc-400 font-mono">กำลังโหลดคำสั่งซื้อ...</p>
       </div>
     );
+  }
+
+  if (isAdmin) {
+    return <AdminViewOnlyNotice featureLabel="หน้าคำสั่งซื้อของลูกค้า" />;
   }
 
   if (status === "unauthenticated" || !session?.user) {
