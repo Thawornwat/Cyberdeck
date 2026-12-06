@@ -8,6 +8,7 @@ const globalForPrisma = globalThis as unknown as {
  * Normalizes Supabase pooler URLs to Transaction Mode (port 6543 + pgbouncer=true)
  * for serverless runtimes so concurrent invocations do not exhaust Session Mode's 15-client cap.
  */
+
 function getServerlessDatabaseUrl(): string | undefined {
   const rawUrl = process.env.DATABASE_URL;
   if (!rawUrl) return undefined;
