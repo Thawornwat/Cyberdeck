@@ -121,20 +121,20 @@ export function Header() {
       >
         <div
           className={`${
-            isAdminPage ? "max-w-[1680px] px-4 sm:px-8 lg:px-10" : "max-w-7xl px-4 sm:px-6 lg:px-8"
-          } mx-auto flex items-center justify-between gap-4`}
+            isAdminPage ? "max-w-[1680px] px-3 sm:px-8 lg:px-10" : "max-w-7xl px-3 sm:px-6 lg:px-8"
+          } mx-auto flex items-center justify-between gap-2 sm:gap-4`}
         >
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
-            <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-lg overflow-hidden border border-zinc-800 group-hover:border-orange-500/60 transition-colors flex-shrink-0 bg-[#131318]">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group flex-shrink-0">
+            <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden border border-zinc-800 group-hover:border-orange-500/60 transition-colors flex-shrink-0 bg-[#131318]">
               <img
                 src="/logo.png"
                 alt="CYBERDECK Logo"
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-base sm:text-lg font-bold tracking-wider font-display text-white">
+            <div className="flex flex-col">
+              <span className="text-sm sm:text-lg font-bold tracking-wider font-display text-white whitespace-nowrap">
                 CYBER<span className="text-orange-500">DECK</span>
               </span>
               <span className="hidden sm:block text-[10px] tracking-widest text-zinc-400 uppercase -mt-1 font-mono">
@@ -170,15 +170,15 @@ export function Header() {
               variant="ghost"
               size="icon"
               onClick={() => setIsSearchOpen(true)}
-              className="text-zinc-300 hover:text-orange-400"
+              className="w-9 h-9 sm:w-10 sm:h-10 text-zinc-300 hover:text-orange-400"
               title="ค้นหาสินค้า"
             >
               <Search className="w-4 h-4" />
             </Button>
 
-            {/* Wishlist Link (hidden for Admin) */}
+            {/* Wishlist Link (hidden on <sm mobile to prevent top bar crowding, and hidden for Admin) */}
             {!isAdmin && (
-              <Link href="/wishlist">
+              <Link href="/wishlist" className="hidden sm:inline-flex">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -201,12 +201,12 @@ export function Header() {
                 variant="outline"
                 size="sm"
                 onClick={handleOpenCart}
-                className="relative rounded-lg px-3 border-zinc-800 bg-[#131318] hover:border-orange-500/60 hover:bg-zinc-900 text-zinc-100"
+                className="relative h-9 rounded-lg px-2.5 sm:px-3 border-zinc-800 bg-[#131318] hover:border-orange-500/60 hover:bg-zinc-900 text-zinc-100"
               >
                 <ShoppingCart className="w-4 h-4 text-orange-400" />
                 <span className="hidden sm:inline text-xs font-semibold">ตะกร้า</span>
                 {totalCartItems > 0 && (
-                  <span className="flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold bg-orange-500 text-zinc-950 rounded-md font-mono">
+                  <span className="flex items-center justify-center min-w-4 h-4 sm:min-w-5 sm:h-5 px-1 sm:px-1.5 text-[10px] sm:text-[11px] font-bold bg-orange-500 text-zinc-950 rounded-md font-mono">
                     {totalCartItems}
                   </span>
                 )}
@@ -326,7 +326,7 @@ export function Header() {
                 <Button
                   variant="default"
                   size="sm"
-                  className="rounded-lg text-xs font-bold gap-1.5 px-3.5"
+                  className="h-9 rounded-lg text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 px-2.5 sm:px-3.5"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>เข้าสู่ระบบ</span>
@@ -338,7 +338,7 @@ export function Header() {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden text-zinc-300"
+              className="md:hidden w-9 h-9 text-zinc-300"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
