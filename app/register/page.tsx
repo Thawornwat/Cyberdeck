@@ -79,7 +79,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md p-8 rounded-xl bg-[#131318] border border-zinc-800 space-y-6">
+      <div className="w-full max-w-md p-6 sm:p-8 rounded-xl bg-[#131318] border border-zinc-800 space-y-6">
         <div className="text-center space-y-2">
           <div className="w-14 h-14 rounded-xl overflow-hidden mx-auto border border-zinc-800 bg-[#0b0b0e]">
             <img
@@ -92,7 +92,7 @@ export default function RegisterPage() {
             สมัครสมาชิก CYBER<span className="text-orange-500">DECK</span>
           </h1>
           <p className="text-xs text-zinc-400">
-            สร้างบัญชีเพื่อสั่งซื้อสินค้า ติดตามพัสดุ และสะสมคะแนน
+            สร้างบัญชีเพื่อสั่งซื้อสินค้า บันทึกที่อยู่ และติดตามสถานะพัสดุ
           </p>
         </div>
 

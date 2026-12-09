@@ -197,7 +197,7 @@ export default function ProductDetailPage({
           </div>
 
           {product.images.length > 1 && (
-            <div className="grid grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
               {product.images.map((img, i) => (
                 <button
                   key={i}
@@ -385,8 +385,8 @@ export default function ProductDetailPage({
               </>
             )}
 
-            <Link href={`/compare?p1=${product.id}`}>
-              <Button variant="outline" size="lg" className="gap-2">
+            <Link href={`/compare?p1=${product.id}`} className="w-full sm:w-auto">
+              <Button variant="outline" size="lg" className="gap-2 w-full sm:w-auto">
                 <Scale className="w-4 h-4 text-orange-400" />
                 <span>เทียบสเปก</span>
               </Button>
@@ -426,27 +426,30 @@ export default function ProductDetailPage({
 
         {activeTab === "specs" && (
           <div className="space-y-6">
-            <div className="rounded-xl bg-[#131318] border border-zinc-800 overflow-hidden">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <tbody className="divide-y divide-zinc-800">
-                  {[
-                    ["หน่วยประมวลผล (CPU)", product.specs.processor],
-                    ["กราฟิก (GPU)", product.specs.gpu],
-                    ["หน่วยความจำ (RAM)", product.specs.ram],
-                    ["ความจุ (Storage)", product.specs.storage],
-                    ["หน้าจอ (Display)", product.specs.display],
-                    ["แบตเตอรี่ (Battery)", product.specs.battery],
-                    ["น้ำหนักตัวเครื่อง", product.specs.weight],
-                    ["ระบบปฏิบัติการ (OS)", product.specs.os],
-                    ["การเชื่อมต่อ & พอร์ต", product.specs.ports],
-                  ].map(([label, val], idx) => (
-                    <tr key={label} className={idx % 2 === 0 ? "bg-[#0e0e12]" : ""}>
-                      <td className="py-3.5 px-5 font-semibold text-zinc-400 w-1/3">{label}</td>
-                      <td className="py-3.5 px-5 text-zinc-100 font-mono">{val}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="rounded-xl bg-[#131318] border border-zinc-800 overflow-hidden divide-y divide-zinc-800 text-xs sm:text-sm">
+              {[
+                ["หน่วยประมวลผล (CPU)", product.specs.processor],
+                ["กราฟิก (GPU)", product.specs.gpu],
+                ["หน่วยความจำ (RAM)", product.specs.ram],
+                ["ความจุ (Storage)", product.specs.storage],
+                ["หน้าจอ (Display)", product.specs.display],
+                ["แบตเตอรี่ (Battery)", product.specs.battery],
+                ["น้ำหนักตัวเครื่อง", product.specs.weight],
+                ["ระบบปฏิบัติการ (OS)", product.specs.os],
+                ["การเชื่อมต่อ & พอร์ต", product.specs.ports],
+              ].map(([label, val], idx) => (
+                <div
+                  key={label}
+                  className={`flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 py-3.5 px-4 sm:px-5 ${
+                    idx % 2 === 0 ? "bg-[#0e0e12]" : ""
+                  }`}
+                >
+                  <div className="font-semibold text-zinc-400 sm:w-1/3 flex-shrink-0">
+                    {label}
+                  </div>
+                  <div className="text-zinc-100 font-mono break-words">{val}</div>
+                </div>
+              ))}
             </div>
 
             {product.highlights.length > 0 && (

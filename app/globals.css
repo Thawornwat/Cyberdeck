@@ -44,29 +44,6 @@ body {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Subtle tactical grid pattern for hardware showcase sections */
-.carbon-grid-bg {
-  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-/* Crisp hardware card surface */
-.hardware-panel {
-  background-color: #131318;
-  border: 1px solid #27272a;
-}
-
-.hardware-panel-hover {
-  transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
-}
-
-.hardware-panel-hover:hover {
-  background-color: #17171d;
-  border-color: rgba(249, 115, 22, 0.45);
-  transform: translateY(-2px);
-}
-
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

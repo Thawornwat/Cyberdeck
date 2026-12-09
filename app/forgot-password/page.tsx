@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md p-8 rounded-xl bg-[#131318] border border-zinc-800 space-y-6">
+      <div className="w-full max-w-md p-6 sm:p-8 rounded-xl bg-[#131318] border border-zinc-800 space-y-6">
         <div className="space-y-2">
           <Link
             href="/login"
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
             {devResetUrl && (
               <div className="p-4 rounded-xl bg-orange-500/10 border border-orange-500/30 text-xs space-y-2">
                 <div className="font-bold text-orange-300">
-                  โหมดทดสอบ (ยังไม่ได้ตั้งค่า RESEND_API_KEY)
+                  โหมดทดสอบ (ยังไม่ได้ตั้งค่า GMAIL_USER หรือ RESEND_API_KEY)
                 </div>
                 <p className="text-[11px] text-zinc-300">
                   คลิกลิงก์ด้านล่างเพื่อทดสอบหน้าตั้งรหัสผ่านใหม่ได้ทันที:

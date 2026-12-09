@@ -7,7 +7,7 @@ import { CompareTeaser } from "@/components/home/CompareTeaser";
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-4 pb-12">
+    <div className="flex flex-col gap-4">
       <HeroCarousel />
       <CategoryGrid />
       <FlashSale />

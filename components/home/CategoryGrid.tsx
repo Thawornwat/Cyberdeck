@@ -44,16 +44,11 @@ export function CategoryGrid() {
   }
 
   return (
-    <section className="py-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex items-end justify-between mb-5">
-        <div>
-          <span className="text-[11px] font-mono text-orange-400 uppercase tracking-wider font-semibold">
-            Brands & Lineup
-          </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-white font-display mt-0.5">
-            เลือกช้อปตามแบรนด์
-          </h2>
-        </div>
+    <section className="py-5 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg sm:text-xl font-bold text-white font-display">
+          เลือกซื้อตามแบรนด์
+        </h2>
         <Link
           href="/products"
           className="text-xs text-zinc-400 hover:text-orange-400 transition-colors font-semibold"
@@ -63,23 +58,23 @@ export function CategoryGrid() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 rounded-xl bg-[#131318] border border-zinc-800 animate-pulse" />
+            <div key={i} className="h-12 rounded-lg bg-[#131318] border border-zinc-800 animate-pulse" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {brands.map((brand) => (
             <Link
               key={brand.id || brand.slug}
               href={`/products?brand=${encodeURIComponent(brand.name)}`}
-              className="group px-4 py-3.5 rounded-xl bg-[#131318] border border-zinc-800 hover:border-orange-500/60 hover:bg-[#17171d] transition-all flex items-center justify-between gap-3"
+              className="group px-3.5 py-3 rounded-lg bg-[#131318] border border-zinc-800 hover:border-orange-500/60 hover:bg-[#17171d] transition-colors flex items-center justify-between gap-2"
             >
-              <h3 className="text-sm font-bold text-zinc-100 group-hover:text-orange-400 transition-colors truncate">
+              <span className="text-xs sm:text-sm font-semibold text-zinc-100 group-hover:text-orange-400 transition-colors truncate">
                 {brand.name}
-              </h3>
-              <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-orange-400 flex-shrink-0 transition-colors" />
+              </span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-orange-400 flex-shrink-0 transition-colors" />
             </Link>
           ))}
         </div>

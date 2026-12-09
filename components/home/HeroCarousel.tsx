@@ -7,7 +7,6 @@ import {
   ChevronRight,
   ChevronLeft,
   Scale,
-  Gamepad2,
   Cpu,
   Monitor,
   Battery,
@@ -50,40 +49,33 @@ export function HeroCarousel() {
 
   if (!loading && products.length === 0) {
     return (
-      <section className="pt-6 pb-8">
+      <section className="bg-gradient-to-b from-[#131318] to-[#0b0b0e] border-b border-zinc-800/80 py-10 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-xl bg-[#131318] border border-zinc-800 carbon-grid-bg p-8 sm:p-14">
-            <div className="max-w-2xl space-y-5">
-              <Badge variant="orange" className="font-mono text-[11px] uppercase">
-                <Gamepad2 className="w-3.5 h-3.5" />
-                <span>CYBERDECK HARDWARE STORE</span>
-              </Badge>
+          <div className="max-w-2xl space-y-5">
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-display leading-tight">
+              เครื่องเล่นเกม <span className="text-orange-500">PC Handheld</span>
+              <br />
+              สำหรับเกมเมอร์พกพาตัวจริง
+            </h1>
 
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-display leading-tight">
-                เครื่องเล่นเกม <span className="text-orange-500">PC Handheld</span>
-                <br />
-                สำหรับเกมเมอร์พกพาตัวจริง
-              </h1>
+            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl">
+              รวมเครื่องเล่นเกมพกพาสเปกพีซีแท้ Steam Deck OLED, ROG Ally X, Legion Go
+              พร้อมเทียบสเปกชัดเจนและชำระเงินผ่าน PromptPay QR
+            </p>
 
-              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl">
-                รวมเครื่องเล่นเกมพกพาสเปกพีซีแท้ ทั้ง Steam Deck OLED, ROG Ally X, Legion Go
-                พร้อมตารางเทียบสเปกชัดเจนและการชำระเงินผ่าน PromptPay QR
-              </p>
-
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                <Link href="/products">
-                  <Button variant="default" size="lg" className="gap-2">
-                    <span>ดูสินค้าทั้งหมด</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-                <Link href="/compare">
-                  <Button variant="outline" size="lg" className="gap-2">
-                    <Scale className="w-4 h-4 text-orange-400" />
-                    <span>เปรียบเทียบสเปก</span>
-                  </Button>
-                </Link>
-              </div>
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <Link href="/products">
+                <Button variant="default" size="lg" className="gap-2">
+                  <span>ดูสินค้าทั้งหมด</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Link href="/compare">
+                <Button variant="outline" size="lg" className="gap-2">
+                  <Scale className="w-4 h-4 text-orange-400" />
+                  <span>เปรียบเทียบสเปก</span>
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
@@ -94,15 +86,33 @@ export function HeroCarousel() {
   const activeProduct = products[currentSlide];
 
   return (
-    <section className="pt-6 pb-8">
+    <section className="bg-gradient-to-b from-[#131318] to-[#0b0b0e] border-b border-zinc-800/80 py-6 sm:py-10 lg:py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {loading || !activeProduct ? (
-          <div className="h-[420px] rounded-xl bg-[#131318] border border-zinc-800 animate-pulse" />
+          <div className="h-[380px] rounded-xl bg-[#131318] animate-pulse" />
         ) : (
-          <div className="relative rounded-xl bg-[#131318] border border-zinc-800 carbon-grid-bg overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-10 lg:p-12 items-center">
-              {/* Left Copy */}
-              <div className="lg:col-span-7 space-y-5 z-10">
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+              {/* Product Image: Shown first on mobile so product stands out immediately */}
+              <div className="lg:col-span-6 order-first lg:order-last">
+                <Link
+                  href={`/products/${activeProduct.slug}`}
+                  className="block w-full aspect-[16/10] sm:aspect-[4/3] rounded-2xl bg-[#0b0b0e] border border-zinc-800/80 p-5 sm:p-8 flex items-center justify-center overflow-hidden group"
+                >
+                  <img
+                    src={activeProduct.images?.[0] || "/logo.png"}
+                    alt={activeProduct.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/logo.png";
+                    }}
+                    className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                </Link>
+              </div>
+
+              {/* Product Details */}
+              <div className="lg:col-span-6 space-y-4 sm:space-y-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="orange" className="font-mono text-[11px] uppercase">
                     {activeProduct.brand}
@@ -119,7 +129,7 @@ export function HeroCarousel() {
                   )}
                 </div>
 
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white font-display tracking-tight leading-tight">
+                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-white font-display tracking-tight leading-tight">
                   {activeProduct.name}
                 </h1>
 
@@ -128,20 +138,20 @@ export function HeroCarousel() {
                 </p>
 
                 {/* Spec Strip */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-xl">
-                  <div className="px-3 py-2 rounded-lg bg-[#0b0b0e] border border-zinc-800 flex items-center gap-2 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 max-w-xl">
+                  <div className="px-3 py-2 rounded-lg bg-[#0b0b0e] border border-zinc-800/90 flex items-center gap-2 text-xs">
                     <Cpu className="w-4 h-4 text-orange-400 flex-shrink-0" />
                     <span className="truncate text-zinc-200 font-mono">
                       {activeProduct.specs.processor.split("(")[0]}
                     </span>
                   </div>
-                  <div className="px-3 py-2 rounded-lg bg-[#0b0b0e] border border-zinc-800 flex items-center gap-2 text-xs">
+                  <div className="px-3 py-2 rounded-lg bg-[#0b0b0e] border border-zinc-800/90 flex items-center gap-2 text-xs">
                     <Monitor className="w-4 h-4 text-orange-400 flex-shrink-0" />
                     <span className="truncate text-zinc-200 font-mono">
                       {activeProduct.specs.display}
                     </span>
                   </div>
-                  <div className="px-3 py-2 rounded-lg bg-[#0b0b0e] border border-zinc-800 flex items-center gap-2 text-xs">
+                  <div className="px-3 py-2 rounded-lg bg-[#0b0b0e] border border-zinc-800/90 flex items-center gap-2 text-xs">
                     <Battery className="w-4 h-4 text-orange-400 flex-shrink-0" />
                     <span className="truncate text-zinc-200 font-mono">
                       {activeProduct.specs.battery}
@@ -150,7 +160,7 @@ export function HeroCarousel() {
                 </div>
 
                 {/* Price & CTA */}
-                <div className="pt-2 flex flex-wrap items-center gap-5">
+                <div className="pt-2 flex flex-wrap items-center justify-between sm:justify-start gap-4 sm:gap-6">
                   <div>
                     <div className="text-2xl sm:text-3xl font-bold text-orange-400 font-mono">
                       {formatPrice(activeProduct.price)}
@@ -178,26 +188,11 @@ export function HeroCarousel() {
                   </div>
                 </div>
               </div>
-
-              {/* Right Image */}
-              <div className="lg:col-span-5 flex items-center justify-center relative">
-                <div className="w-full aspect-[4/3] rounded-xl bg-[#0b0b0e] border border-zinc-800/80 p-6 flex items-center justify-center overflow-hidden">
-                  <img
-                    src={activeProduct.images?.[0] || "/logo.png"}
-                    alt={activeProduct.name}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/logo.png";
-                    }}
-                    className="max-h-full max-w-full object-contain transition-transform duration-500"
-                  />
-                </div>
-              </div>
             </div>
 
             {/* Slide Controls */}
             {products.length > 1 && (
-              <div className="px-6 sm:px-10 pb-5 flex items-center justify-between border-t border-zinc-800/60 pt-4">
+              <div className="flex items-center justify-between border-t border-zinc-800/60 pt-4">
                 <div className="flex items-center gap-2">
                   {products.map((p, idx) => (
                     <button
@@ -218,13 +213,15 @@ export function HeroCarousel() {
                     onClick={() =>
                       setCurrentSlide((prev) => (prev - 1 + products.length) % products.length)
                     }
-                    className="p-1.5 rounded-lg bg-[#0b0b0e] border border-zinc-800 text-zinc-400 hover:text-white hover:border-orange-500/50 transition-colors cursor-pointer"
+                    aria-label="ก่อนหน้า"
+                    className="p-2 rounded-lg bg-[#0b0b0e] border border-zinc-800 text-zinc-400 hover:text-white hover:border-orange-500/50 transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setCurrentSlide((prev) => (prev + 1) % products.length)}
-                    className="p-1.5 rounded-lg bg-[#0b0b0e] border border-zinc-800 text-zinc-400 hover:text-white hover:border-orange-500/50 transition-colors cursor-pointer"
+                    aria-label="ถัดไป"
+                    className="p-2 rounded-lg bg-[#0b0b0e] border border-zinc-800 text-zinc-400 hover:text-white hover:border-orange-500/50 transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>

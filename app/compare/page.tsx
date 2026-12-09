@@ -176,10 +176,7 @@ function CompareContent() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-zinc-800 pb-6">
         <div>
-          <span className="text-[11px] font-mono text-orange-400 uppercase tracking-wider font-semibold">
-            Hardware Spec Comparison
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white font-display mt-0.5">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white font-display">
             เปรียบเทียบสเปกเครื่อง (สูงสุด 3 รุ่น)
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
@@ -187,11 +184,11 @@ function CompareContent() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <select
             value=""
             onChange={(e) => handleAddModel(e.target.value)}
-            className="bg-[#131318] border border-zinc-800 rounded-lg px-3.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-orange-500 cursor-pointer"
+            className="w-full md:w-auto bg-[#131318] border border-zinc-800 rounded-lg px-3.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-orange-500 cursor-pointer"
           >
             <option value="">+ เพิ่มรุ่นเพื่อเปรียบเทียบ</option>
             {products
@@ -214,7 +211,7 @@ function CompareContent() {
               กราฟเปรียบเทียบคะแนนประสิทธิภาพ (0–100)
             </h2>
           </div>
-          <div className="h-[320px] w-full">
+          <div className="h-[280px] sm:h-[340px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarData}>
                 <PolarGrid stroke="#27272a" />
@@ -276,8 +273,12 @@ function CompareContent() {
                       className="block aspect-[4/3] rounded-lg bg-[#0b0b0e] border border-zinc-800 p-3 flex items-center justify-center"
                     >
                       <img
-                        src={product.images[0]}
+                        src={product.images?.[0] || "/logo.png"}
                         alt={product.name}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/logo.png";
+                        }}
                         className="max-h-full max-w-full object-contain"
                       />
                     </Link>

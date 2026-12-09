@@ -9,8 +9,6 @@ const badgeVariants = cva(
       variant: {
         default:
           "border border-orange-500/30 bg-orange-500/10 text-orange-400",
-        purple:
-          "border border-zinc-700 bg-zinc-800/80 text-zinc-200",
         orange:
           "border border-orange-500/40 bg-orange-500/15 text-orange-300",
         destructive:

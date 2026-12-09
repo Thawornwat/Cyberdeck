@@ -45,14 +45,9 @@ export function FeaturedProducts() {
   return (
     <section className="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-        <div>
-          <span className="text-[11px] font-mono text-orange-400 uppercase tracking-wider font-semibold">
-            Catalog Highlights
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white font-display mt-0.5">
-            สินค้า PC Handheld & อุปกรณ์เสริม
-          </h2>
-        </div>
+        <h2 className="text-xl sm:text-2xl font-bold text-white font-display">
+          สินค้า PC Handheld & อุปกรณ์เสริม
+        </h2>
 
         {products.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">

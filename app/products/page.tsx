@@ -177,10 +177,7 @@ function ProductCatalogContent() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-zinc-800 pb-6">
         <div>
-          <span className="text-[11px] font-mono text-orange-400 uppercase tracking-wider font-semibold">
-            Hardware Catalog
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white font-display mt-0.5">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white font-display">
             สินค้าทั้งหมด
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
@@ -190,15 +187,15 @@ function ProductCatalogContent() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto">
+          <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="ค้นหารุ่น, ชิปเซ็ต..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-56 sm:w-64 bg-[#131318] border border-zinc-800 rounded-lg pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500"
+              className="w-full bg-[#131318] border border-zinc-800 rounded-lg pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500"
             />
             {searchQuery && (
               <button
@@ -213,7 +210,7 @@ function ProductCatalogContent() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="bg-[#131318] border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-orange-500 cursor-pointer"
+            className="w-full sm:w-auto bg-[#131318] border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-orange-500 cursor-pointer"
           >
             <option value="newest">มาใหม่ล่าสุด</option>
             <option value="popular">ยอดขายสูงสุด</option>
@@ -232,11 +229,11 @@ function ProductCatalogContent() {
             <span>ตัวกรองสเปกและราคา</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 text-xs w-full lg:w-auto">
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="bg-[#0b0b0e] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-200 focus:border-orange-500 outline-none"
+              className="w-full sm:w-auto bg-[#0b0b0e] border border-zinc-800 rounded-lg px-2.5 py-2 sm:py-1.5 text-zinc-200 focus:border-orange-500 outline-none"
             >
               <option value="all">หมวดหมู่: ทั้งหมด</option>
               <option value="handheld">เครื่องเกม Handheld</option>
@@ -246,7 +243,7 @@ function ProductCatalogContent() {
             <select
               value={displayFilter}
               onChange={(e) => setDisplayFilter(e.target.value)}
-              className="bg-[#0b0b0e] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-200 focus:border-orange-500 outline-none"
+              className="w-full sm:w-auto bg-[#0b0b0e] border border-zinc-800 rounded-lg px-2.5 py-2 sm:py-1.5 text-zinc-200 focus:border-orange-500 outline-none"
             >
               <option value="all">หน้าจอ: ทุกแบบ</option>
               <option value="oled">จอ OLED</option>
@@ -256,7 +253,7 @@ function ProductCatalogContent() {
             <select
               value={priceRange}
               onChange={(e) => setPriceRange(e.target.value)}
-              className="bg-[#0b0b0e] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-200 focus:border-orange-500 outline-none"
+              className="w-full sm:w-auto bg-[#0b0b0e] border border-zinc-800 rounded-lg px-2.5 py-2 sm:py-1.5 text-zinc-200 focus:border-orange-500 outline-none"
             >
               <option value="all">ราคา: ทั้งหมด</option>
               <option value="under20k">ต่ำกว่า ฿20,000</option>

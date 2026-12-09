@@ -125,19 +125,19 @@ export function Header() {
           } mx-auto flex items-center justify-between gap-4`}
         >
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-zinc-800 group-hover:border-orange-500/60 transition-colors flex-shrink-0 bg-[#131318]">
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+            <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-lg overflow-hidden border border-zinc-800 group-hover:border-orange-500/60 transition-colors flex-shrink-0 bg-[#131318]">
               <img
                 src="/logo.png"
                 alt="CYBERDECK Logo"
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="flex flex-col">
-              <span className="text-lg font-bold tracking-wider font-display text-white">
+            <div className="flex flex-col min-w-0">
+              <span className="text-base sm:text-lg font-bold tracking-wider font-display text-white">
                 CYBER<span className="text-orange-500">DECK</span>
               </span>
-              <span className="text-[10px] tracking-widest text-zinc-400 uppercase -mt-1 font-mono">
+              <span className="hidden sm:block text-[10px] tracking-widest text-zinc-400 uppercase -mt-1 font-mono">
                 Handheld Hardware
               </span>
             </div>
@@ -164,7 +164,7 @@ export function Header() {
           </nav>
 
           {/* Right Action Icons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
             {/* Search Trigger */}
             <Button
               variant="ghost"
